@@ -7,6 +7,7 @@ import '../core/money.dart';
 import '../data/db/database.dart';
 import '../data/photo_storage.dart';
 import '../data/providers.dart';
+import 'photo_preview_screen.dart';
 import 'widgets/product_widgets.dart';
 
 const _maxPhotos = 3;
@@ -153,7 +154,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       final picked = await ImagePicker().pickImage(source: source);
       if (picked == null) return;
       final rel = await PhotoStorage.instance.importPhoto(picked.path);
-      setState(() => _photos.add(rel));
+      if (!mounted) return;
+      // Vista previa: Original / Sin fondo. Devuelve la foto elegida.
+      final chosen = await PhotoPreviewScreen.open(context, rel);
+      if (chosen != null && mounted) setState(() => _photos.add(chosen));
     } catch (e) {
       if (mounted) showSnack(context, 'No se pudo cargar la foto: $e', error: true);
     }
