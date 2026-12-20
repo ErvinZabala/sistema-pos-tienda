@@ -129,6 +129,26 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     if (code != null && code.isNotEmpty) await _handleCode(code);
   }
 
+  Widget _buildScanner() => MobileScanner(
+        controller: _controller,
+        onDetect: _onDetect,
+        fit: BoxFit.cover,
+        placeholderBuilder: (_) => const ColoredBox(color: Colors.black),
+        errorBuilder: (context, error) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              error.errorCode == MobileScannerErrorCode.permissionDenied
+                  ? 'Sin permiso para usar la cámara.\n'
+                      'Actívelo en Ajustes → Aplicaciones.'
+                  : 'No se pudo abrir la cámara.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 16),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -151,21 +171,22 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       body: Stack(
         alignment: Alignment.center,
         children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: _onDetect,
-            errorBuilder: (context, error) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  error.errorCode == MobileScannerErrorCode.permissionDenied
-                      ? 'Sin permiso para usar la cámara.\n'
-                          'Actívelo en Ajustes → Aplicaciones.'
-                      : 'No se pudo abrir la cámara.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white, fontSize: 16),
-                ),
-              ),
+          // La cámara ocupa toda la pantalla y se muestra recién cuando
+          // Android informa su tamaño. Antes de eso se dibujaba un instante
+          // pequeña en la esquina superior izquierda.
+          Positioned.fill(
+            child: ValueListenableBuilder<MobileScannerState>(
+              valueListenable: _controller,
+              builder: (context, state, child) {
+                final ready = state.error != null ||
+                    (state.isRunning && state.size != Size.zero);
+                return AnimatedOpacity(
+                  opacity: ready ? 1 : 0,
+                  duration: const Duration(milliseconds: 150),
+                  child: child,
+                );
+              },
+              child: _buildScanner(),
             ),
           ),
           // Marco guía
