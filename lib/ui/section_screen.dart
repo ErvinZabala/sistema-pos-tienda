@@ -37,7 +37,7 @@ class SectionScreen extends ConsumerWidget {
         ],
       ),
       body: productsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const DelayedLoading(),
         error: (e, _) => Center(child: Text('Error: $e')),
         data: (items) => items.isEmpty
             ? const EmptyState(

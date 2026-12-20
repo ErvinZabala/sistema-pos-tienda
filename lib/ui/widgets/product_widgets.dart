@@ -32,6 +32,7 @@ class PhotoThumb extends StatelessWidget {
         height: size,
         fit: BoxFit.cover,
         cacheWidth: (size * 3).round(),
+        gaplessPlayback: true,
         errorBuilder: (_, _, _) => placeholder,
       ),
     );
@@ -100,6 +101,33 @@ class EmptyState extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Indicador de carga que solo aparece si la espera pasa de 400 ms.
+/// Los datos locales cargan casi al instante; mostrar un círculo por un
+/// cuadro y luego el contenido es lo que se ve como "parpadeo".
+class DelayedLoading extends StatefulWidget {
+  const DelayedLoading({super.key});
+
+  @override
+  State<DelayedLoading> createState() => _DelayedLoadingState();
+}
+
+class _DelayedLoadingState extends State<DelayedLoading> {
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 400), () {
+      if (mounted) setState(() => _visible = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => _visible
+      ? const Center(child: CircularProgressIndicator())
+      : const SizedBox.shrink();
 }
 
 void showSnack(BuildContext context, String message, {bool error = false}) {

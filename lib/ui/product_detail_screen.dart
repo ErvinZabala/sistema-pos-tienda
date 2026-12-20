@@ -18,7 +18,7 @@ class ProductDetailScreen extends ConsumerWidget {
     final detail = ref.watch(productDetailProvider(productId));
     return detail.when(
       loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+          Scaffold(appBar: AppBar(), body: const DelayedLoading()),
       error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
       data: (d) {
         if (d == null) {
@@ -99,6 +99,7 @@ class _Detail extends ConsumerWidget {
                       child: Image.file(
                         PhotoStorage.instance.resolve(ph.localPath),
                         fit: BoxFit.contain,
+                        gaplessPlayback: true,
                         errorBuilder: (_, _, _) =>
                             const Icon(Icons.broken_image, size: 64),
                       ),

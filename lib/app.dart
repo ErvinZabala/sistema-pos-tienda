@@ -58,6 +58,18 @@ class App extends StatelessWidget {
       locale: const Locale('es'),
       supportedLocales: const [Locale('es')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // Android dibuja la app detrás de los botones del sistema (◀ ● ■).
+      // Esto deja toda la app por encima de ellos: listas, formularios,
+      // botones flotantes y hojas inferiores.
+      builder: (context, child) => ColoredBox(
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(
+          top: false,
+          left: false,
+          right: false,
+          child: child!,
+        ),
+      ),
     );
   }
 }

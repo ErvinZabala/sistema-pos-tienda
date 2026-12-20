@@ -75,7 +75,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               icon: Icons.search,
               message: 'Escriba el nombre, la marca o el código del producto')
           : results!.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const DelayedLoading(),
               error: (e, _) => Center(child: Text('Error: $e')),
               data: (items) => items.isEmpty
                   ? EmptyState(

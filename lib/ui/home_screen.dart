@@ -32,7 +32,7 @@ class HomeScreen extends ConsumerWidget {
           const _SearchBar(),
           Expanded(
             child: sections.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const DelayedLoading(),
               error: (e, _) => Center(child: Text('Error: $e')),
               data: (list) => list.isEmpty
                   ? const EmptyState(
@@ -45,7 +45,9 @@ class HomeScreen extends ConsumerWidget {
                         maxCrossAxisExtent: 160,
                         mainAxisSpacing: 10,
                         crossAxisSpacing: 10,
-                        childAspectRatio: 1,
+                        // Más alto que ancho: deja lugar a nombres de 2 líneas
+                        // aunque el celular use letra grande.
+                        childAspectRatio: 0.78,
                       ),
                       itemCount: list.length,
                       itemBuilder: (_, i) {
@@ -65,18 +67,28 @@ class HomeScreen extends ConsumerWidget {
                             child: Padding(
                               padding: const EdgeInsets.all(8),
                               child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Text(s.section.icon,
-                                      style: const TextStyle(fontSize: 40)),
-                                  const SizedBox(height: 6),
+                                  // El ícono usa el espacio que sobra y se
+                                  // achica solo si falta lugar.
+                                  Expanded(
+                                    child: FittedBox(
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(4),
+                                        child: Text(s.section.icon,
+                                            style:
+                                                const TextStyle(fontSize: 40)),
+                                      ),
+                                    ),
+                                  ),
                                   Text(s.section.name,
                                       textAlign: TextAlign.center,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                          fontWeight: FontWeight.w600)),
+                                          fontWeight: FontWeight.w600,
+                                          height: 1.15)),
                                   Text('${s.productCount} prod.',
+                                      maxLines: 1,
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodySmall),

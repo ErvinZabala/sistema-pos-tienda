@@ -212,7 +212,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        appBar: AppBar(title: Text(_editing ? 'Editar producto' : 'Nuevo producto')),
+        body: const DelayedLoading(),
+      );
     }
     final isKg = _saleUnit == SaleUnit.kg;
     final unitLabel = isKg ? 'kg' : 'unid.';
