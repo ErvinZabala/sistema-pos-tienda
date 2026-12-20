@@ -76,16 +76,34 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    // Si las secciones y el producto ya están en memoria (casi siempre:
+    // se vienen de la pantalla anterior), el formulario se arma YA, antes
+    // del primer cuadro. Así la transición desliza el formulario completo
+    // en vez de una pantalla vacía que luego "salta".
+    final cachedSections = ref.read(sectionsProvider).value;
+    final cachedDetail = _editing
+        ? ref.read(productDetailProvider(widget.productId!)).value
+        : null;
+    if (cachedSections != null && (!_editing || cachedDetail != null)) {
+      _fill(cachedSections.map((s) => s.section).toList(), cachedDetail);
+    } else {
+      _loadAsync();
+    }
   }
 
-  Future<void> _load() async {
+  Future<void> _loadAsync() async {
     final db = ref.read(dbProvider);
-    _sections = await db.allSections();
+    final sections = await db.allSections();
+    final detail =
+        _editing ? await db.watchProductDetail(widget.productId!).first : null;
+    if (mounted) setState(() => _fill(sections, detail));
+  }
+
+  void _fill(List<Section> sections, ProductDetail? d) {
+    _sections = sections;
     _sectionId = widget.initialSectionId;
     _barcode.text = widget.initialBarcode ?? '';
     if (_editing) {
-      final d = await db.watchProductDetail(widget.productId!).first;
       if (d != null) {
         final p = d.product;
         _name.text = p.name;
@@ -113,7 +131,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       }
     }
     if (_sectionId == null && _sections.isNotEmpty) _sectionId = _sections.first.id;
-    if (mounted) setState(() => _loading = false);
+    _loading = false;
   }
 
   @override

@@ -168,8 +168,10 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
           ),
         ],
       ),
+      // StackFit.expand: el área ocupa TODA la pantalla. Sin esto se
+      // encogía al tamaño del marco blanco y quedaba en la esquina.
       body: Stack(
-        alignment: Alignment.center,
+        fit: StackFit.expand,
         children: [
           // La cámara ocupa toda la pantalla y se muestra recién cuando
           // Android informa su tamaño. Antes de eso se dibujaba un instante
@@ -191,18 +193,23 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
           ),
           // Marco guía
           IgnorePointer(
-            child: Container(
-              width: 280,
-              height: 160,
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.white, width: 3),
-                borderRadius: BorderRadius.circular(16),
+            child: Center(
+              child: Container(
+                width: 280,
+                height: 160,
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.white, width: 3),
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
             ),
           ),
           const Positioned(
+            left: 0,
+            right: 0,
             bottom: 40,
             child: Text(
+              textAlign: TextAlign.center,
               'Apunte al código de barras',
               style: TextStyle(color: Colors.white, fontSize: 18),
             ),
