@@ -1,0 +1,132 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/theme.dart';
+import '../data/providers.dart';
+import 'section_sheets.dart';
+import 'widgets/product_widgets.dart';
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sections = ref.watch(sectionsProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('🏪 $kStoreName'),
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: (v) {
+              if (v == 'order') showReorderSections(context, ref);
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'order', child: Text('Ordenar secciones')),
+            ],
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          const _SearchBar(),
+          Expanded(
+            child: sections.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('Error: $e')),
+              data: (list) => list.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.category_outlined,
+                      message: 'No hay secciones.\nCree una con el botón +')
+                  : GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
+                      gridDelegate:
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 160,
+                        mainAxisSpacing: 10,
+                        crossAxisSpacing: 10,
+                        childAspectRatio: 1,
+                      ),
+                      itemCount: list.length,
+                      itemBuilder: (_, i) {
+                        final s = list[i];
+                        final color = Color(s.section.color);
+                        return Material(
+                          color: color.withValues(alpha: 0.12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: color.withValues(alpha: 0.5)),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => context.push('/section/${s.section.id}'),
+                            onLongPress: () =>
+                                showSectionForm(context, section: s.section),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(s.section.icon,
+                                      style: const TextStyle(fontSize: 40)),
+                                  const SizedBox(height: 6),
+                                  Text(s.section.name,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w600)),
+                                  Text('${s.productCount} prod.',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showSectionForm(context),
+        icon: const Icon(Icons.add),
+        label: const Text('Nueva sección'),
+      ),
+    );
+  }
+}
+
+/// Barra de búsqueda + botón de escanear. Abre la pantalla de búsqueda.
+class _SearchBar extends StatelessWidget {
+  const _SearchBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+      child: Row(children: [
+        Expanded(
+          child: SearchBar(
+            hintText: 'Buscar producto…',
+            leading: const Icon(Icons.search),
+            elevation: const WidgetStatePropertyAll(1),
+            onTap: () => context.push('/search'),
+            // Solo abre la pantalla de búsqueda; no se escribe aquí.
+            keyboardType: TextInputType.none,
+          ),
+        ),
+        const SizedBox(width: 8),
+        IconButton.filled(
+          iconSize: 30,
+          tooltip: 'Escanear código',
+          onPressed: () => context.push('/scan'),
+          icon: const Icon(Icons.qr_code_scanner),
+        ),
+      ]),
+    );
+  }
+}

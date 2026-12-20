@@ -1,0 +1,113 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/money.dart';
+import '../../data/db/database.dart';
+import '../../data/photo_storage.dart';
+
+/// Miniatura de la foto de un producto (o un ícono si no tiene foto).
+class PhotoThumb extends StatelessWidget {
+  const PhotoThumb(this.relativePath, {super.key, this.size = 56});
+  final String? relativePath;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final placeholder = Container(
+      width: size,
+      height: size,
+      color: scheme.surfaceContainerHighest,
+      child: Icon(Icons.inventory_2_outlined,
+          size: size * 0.5, color: scheme.onSurfaceVariant),
+    );
+    if (relativePath == null) {
+      return ClipRRect(borderRadius: BorderRadius.circular(8), child: placeholder);
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Image.file(
+        PhotoStorage.instance.resolve(relativePath!),
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        cacheWidth: (size * 3).round(),
+        errorBuilder: (_, _, _) => placeholder,
+      ),
+    );
+  }
+}
+
+/// Fila de producto en una lista: foto, nombre, presentación y precio grande.
+class ProductTile extends StatelessWidget {
+  const ProductTile(this.item, {super.key, this.showSection = false});
+  final ProductListItem item;
+  final bool showSection;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = item.product;
+    final theme = Theme.of(context);
+    final subtitle = [
+      if (p.brand != null) p.brand!,
+      if (p.presentation != null) p.presentation!,
+      if (showSection) item.sectionName,
+    ].join(' · ');
+    final outOfStock = p.stock <= 0;
+    return ListTile(
+      leading: PhotoThumb(item.photoPath),
+      title: Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        [
+          if (subtitle.isNotEmpty) subtitle,
+          outOfStock
+              ? 'Agotado'
+              : 'Stock: ${formatQty(p.stock)}${p.saleUnit == SaleUnit.kg ? ' kg' : ''}',
+        ].join('\n'),
+        style: outOfStock ? TextStyle(color: theme.colorScheme.error) : null,
+      ),
+      isThreeLine: subtitle.isNotEmpty,
+      trailing: Text(
+        formatBs(p.priceCents) + (p.saleUnit == SaleUnit.kg ? '\n/kg' : ''),
+        textAlign: TextAlign.right,
+        style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
+      ),
+      onTap: () => context.push('/product/${p.id}'),
+    );
+  }
+}
+
+/// Mensaje centrado para listas vacías.
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.icon, required this.message});
+  final IconData icon;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 64, color: color),
+          const SizedBox(height: 12),
+          Text(message,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, color: color)),
+        ]),
+      ),
+    );
+  }
+}
+
+void showSnack(BuildContext context, String message, {bool error = false}) {
+  final scheme = Theme.of(context).colorScheme;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(message),
+      backgroundColor: error ? scheme.error : null,
+    ));
+}
