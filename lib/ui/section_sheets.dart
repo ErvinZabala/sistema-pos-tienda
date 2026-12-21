@@ -97,7 +97,8 @@ class _SectionFormState extends ConsumerState<_SectionForm> {
             const SizedBox(height: 16),
             TextField(
               controller: _name,
-              autofocus: !editing,
+              // Sin autofocus: el teclado aparece solo al tocar el campo.
+              autofocus: false,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Nombre'),
             ),
