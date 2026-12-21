@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
-import 'section_sheets.dart';
+import 'section_form.dart';
 import 'widgets/product_widgets.dart';
 
 class SectionScreen extends ConsumerWidget {

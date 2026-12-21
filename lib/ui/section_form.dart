@@ -55,29 +55,31 @@ const _colors = [
   0xFF6D4C41,
 ];
 
-/// Hoja inferior para crear o editar una sección.
-Future<void> showSectionForm(BuildContext context, {Section? section}) {
-  return showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (_) => _SectionForm(section: section),
-  );
-}
+/// Abre la pantalla para crear o editar una sección.
+/// Es una pantalla completa (igual que "Nuevo producto"): el teclado sube
+/// fluido, a diferencia de una hoja inferior.
+Future<void> showSectionForm(BuildContext context, {Section? section}) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SectionFormScreen(section: section),
+      ),
+    );
 
-class _SectionForm extends ConsumerStatefulWidget {
-  const _SectionForm({this.section});
+class SectionFormScreen extends ConsumerStatefulWidget {
+  const SectionFormScreen({super.key, this.section});
   final Section? section;
 
   @override
-  ConsumerState<_SectionForm> createState() => _SectionFormState();
+  ConsumerState<SectionFormScreen> createState() => _SectionFormScreenState();
 }
 
-class _SectionFormState extends ConsumerState<_SectionForm> {
+class _SectionFormScreenState extends ConsumerState<SectionFormScreen> {
   late final _name = TextEditingController(text: widget.section?.name);
   late String _icon = widget.section?.icon ?? '📦';
   late int _color = widget.section?.color ?? _colors.first;
   bool _saving = false;
+
+  bool get _editing => widget.section != null;
 
   @override
   void dispose() {
@@ -133,85 +135,50 @@ class _SectionFormState extends ConsumerState<_SectionForm> {
 
   @override
   Widget build(BuildContext context) {
-    final editing = widget.section != null;
-    // El contenido se arma UNA vez; solo _KeyboardSpace se actualiza en cada
-    // cuadro mientras sube el teclado (antes se rehacían los 30 íconos y
-    // 14 colores en cada cuadro y la animación se trababa).
-    return _KeyboardSpace(
-      child: RepaintBoundary(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  editing ? 'Editar sección' : 'Nueva sección',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _name,
-                  // Sin autofocus: el teclado aparece solo al tocar el campo.
-                  autofocus: false,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Nombre'),
-                ),
-                const SizedBox(height: 16),
-                const Text('Ícono'),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final i in _icons)
-                      ChoiceChip(
-                        label: Text(i, style: const TextStyle(fontSize: 22)),
-                        selected: _icon == i,
-                        showCheckmark: false,
-                        onSelected: (_) => setState(() => _icon = i),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const Text('Color'),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final c in _colors)
-                      GestureDetector(
-                        onTap: () => setState(() => _color = c),
-                        child: CircleAvatar(
-                          radius: 18,
-                          backgroundColor: Color(c),
-                          child: _color == c
-                              ? const Icon(Icons.check, color: Colors.white)
-                              : null,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: const Text('Guardar'),
-                ),
-                if (editing) ...[
-                  const SizedBox(height: 8),
-                  TextButton.icon(
-                    onPressed: _delete,
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Eliminar sección'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ],
-              ],
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_editing ? 'Editar sección' : 'Nueva sección'),
+        actions: [
+          if (_editing)
+            IconButton(
+              tooltip: 'Eliminar sección',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _delete,
             ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          TextField(
+            controller: _name,
+            // El teclado aparece solo al tocar el campo.
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Nombre *'),
+          ),
+          const SizedBox(height: 20),
+          Text('Ícono', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          _IconPicker(
+            selected: _icon,
+            onChanged: (i) => setState(() => _icon = i),
+          ),
+          const SizedBox(height: 20),
+          Text('Color', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          _ColorPicker(
+            selected: _color,
+            onChanged: (c) => setState(() => _color = c),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton.icon(
+            onPressed: _saving ? null : _save,
+            icon: const Icon(Icons.save),
+            label: const Text('Guardar'),
           ),
         ),
       ),
@@ -219,17 +186,58 @@ class _SectionFormState extends ConsumerState<_SectionForm> {
   }
 }
 
-/// Deja lugar para el teclado. Es el único widget que depende de su altura,
-/// así que es lo único que se reconstruye mientras el teclado se anima.
-class _KeyboardSpace extends StatelessWidget {
-  const _KeyboardSpace({required this.child});
-  final Widget child;
+class _IconPicker extends StatelessWidget {
+  const _IconPicker({required this.selected, required this.onChanged});
+  final String selected;
+  final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final i in _icons)
+            ChoiceChip(
+              label: Text(i, style: const TextStyle(fontSize: 22)),
+              selected: selected == i,
+              showCheckmark: false,
+              onSelected: (_) => onChanged(i),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ColorPicker extends StatelessWidget {
+  const _ColorPicker({required this.selected, required this.onChanged});
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final c in _colors)
+            GestureDetector(
+              onTap: () => onChanged(c),
+              child: CircleAvatar(
+                radius: 20,
+                backgroundColor: Color(c),
+                child: selected == c
+                    ? const Icon(Icons.check, color: Colors.white)
+                    : null,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Diálogo para cambiar el orden de las secciones arrastrando.
