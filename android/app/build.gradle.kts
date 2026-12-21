@@ -58,6 +58,10 @@ android {
             val hasKey = signingValue("storeFile", "ANDROID_KEYSTORE_PATH") != null
             signingConfig = if (hasKey) signingConfigs.getByName("release")
                             else signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }
