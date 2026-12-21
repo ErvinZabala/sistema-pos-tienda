@@ -19,8 +19,11 @@ String buildSearchText({
   String? brand,
   String? presentation,
   String? barcode,
-}) =>
-    normalize([name, brand, presentation, barcode]
-        .whereType<String>()
-        .where((s) => s.trim().isNotEmpty)
-        .join(' '));
+}) => normalize(
+  [
+    name,
+    brand,
+    presentation,
+    barcode,
+  ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' '),
+);

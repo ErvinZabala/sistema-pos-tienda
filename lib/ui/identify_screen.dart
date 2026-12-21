@@ -76,14 +76,17 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
       // 1) Asegurar huellas de las fotos guardadas (solo la primera vez
       //    o cuando hay fotos nuevas).
       setState(() => _step = _Step.preparing);
-      await ProductRecognizer.ensureFingerprints(db, onProgress: (d, t) {
-        if (mounted) {
-          setState(() {
-            _prepDone = d;
-            _prepTotal = t;
-          });
-        }
-      });
+      await ProductRecognizer.ensureFingerprints(
+        db,
+        onProgress: (d, t) {
+          if (mounted) {
+            setState(() {
+              _prepDone = d;
+              _prepTotal = t;
+            });
+          }
+        },
+      );
 
       // 2) Analizar la foto tomada y comparar.
       if (!mounted) return;
@@ -123,12 +126,12 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
       body: switch (_step) {
         _Step.camera => const DelayedLoading(),
         _Step.preparing => _Progress(
-            title: 'Preparando fotos de productos…',
-            subtitle: _prepTotal == 0
-                ? null
-                : '$_prepDone de $_prepTotal\n(solo la primera vez o con fotos nuevas)',
-            value: _prepTotal == 0 ? null : _prepDone / _prepTotal,
-          ),
+          title: 'Preparando fotos de productos…',
+          subtitle: _prepTotal == 0
+              ? null
+              : '$_prepDone de $_prepTotal\n(solo la primera vez o con fotos nuevas)',
+          value: _prepTotal == 0 ? null : _prepDone / _prepTotal,
+        ),
         _Step.analyzing => const _Progress(title: 'Buscando el producto…'),
         _Step.error => EmptyState(icon: Icons.error_outline, message: _error),
         _Step.results => _results(context),
@@ -137,24 +140,28 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Row(children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
-                      onPressed: () => context.pushReplacement('/search'),
-                      icon: const Icon(Icons.search),
-                      label: const Text('Buscar a mano'),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 52),
+                        ),
+                        onPressed: () => context.pushReplacement('/search'),
+                        icon: const Icon(Icons.search),
+                        label: const Text('Buscar a mano'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () => _takePhoto(),
-                      icon: const Icon(Icons.photo_camera),
-                      label: const Text('Otra foto'),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => _takePhoto(),
+                        icon: const Icon(Icons.photo_camera),
+                        label: const Text('Otra foto'),
+                      ),
                     ),
-                  ),
-                ]),
+                  ],
+                ),
               ),
             )
           : null,
@@ -249,11 +256,16 @@ class _CandidateTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(formatBs(p.priceCents),
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold)),
-            Text('${best ? '⭐ ' : ''}${candidate.percent} %',
-                style: theme.textTheme.bodySmall),
+            Text(
+              formatBs(p.priceCents),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              '${best ? '⭐ ' : ''}${candidate.percent} %',
+              style: theme.textTheme.bodySmall,
+            ),
           ],
         ),
         onTap: onTap,
@@ -273,22 +285,27 @@ class _Progress extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(
-            width: 220,
-            child: value == null
-                ? const LinearProgressIndicator()
-                : LinearProgressIndicator(value: value),
-          ),
-          const SizedBox(height: 16),
-          Text(title,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 220,
+              child: value == null
+                  ? const LinearProgressIndicator()
+                  : LinearProgressIndicator(value: value),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium),
-          if (subtitle != null) ...[
-            const SizedBox(height: 4),
-            Text(subtitle!, textAlign: TextAlign.center),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 4),
+              Text(subtitle!, textAlign: TextAlign.center),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }

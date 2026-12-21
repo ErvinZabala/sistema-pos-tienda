@@ -33,15 +33,15 @@ class BackgroundRemover {
 
   static SubjectSegmenter? _segmenter;
   static SubjectSegmenter get _seg => _segmenter ??= SubjectSegmenter(
-        options: SubjectSegmenterOptions(
-          enableForegroundBitmap: true,
-          enableForegroundConfidenceMask: false,
-          enableMultipleSubjects: SubjectResultOptions(
-            enableConfidenceMask: false,
-            enableSubjectBitmap: false,
-          ),
-        ),
-      );
+    options: SubjectSegmenterOptions(
+      enableForegroundBitmap: true,
+      enableForegroundConfidenceMask: false,
+      enableMultipleSubjects: SubjectResultOptions(
+        enableConfidenceMask: false,
+        enableSubjectBitmap: false,
+      ),
+    ),
+  );
 
   /// Procesa la foto [relativePath] (ya guardada por [PhotoStorage]) y
   /// devuelve la ruta relativa de una NUEVA foto sin fondo.
@@ -50,20 +50,24 @@ class BackgroundRemover {
 
     final Uint8List? cutoutPng;
     try {
-      final result =
-          await _seg.processImage(InputImage.fromFilePath(source.path));
+      final result = await _seg.processImage(
+        InputImage.fromFilePath(source.path),
+      );
       cutoutPng = result.foregroundBitmap;
     } on PlatformException catch (e) {
       final msg = (e.message ?? '').toLowerCase();
       if (msg.contains('download') || msg.contains('module')) {
         throw BackgroundRemovalException(
-            'El celular está descargando la herramienta para quitar fondos. '
-            'Conéctese a internet y pruebe de nuevo en un momento.');
+          'El celular está descargando la herramienta para quitar fondos. '
+          'Conéctese a internet y pruebe de nuevo en un momento.',
+        );
       }
       throw BackgroundRemovalException('No se pudo quitar el fondo.');
     }
     if (cutoutPng == null || cutoutPng.isEmpty) {
-      throw BackgroundRemovalException('No se encontró el producto en la foto.');
+      throw BackgroundRemovalException(
+        'No se encontró el producto en la foto.',
+      );
     }
 
     final cutout = await _decode(cutoutPng);
@@ -71,7 +75,8 @@ class BackgroundRemover {
       final box = await _subjectBounds(cutout);
       if (box == null) {
         throw BackgroundRemovalException(
-            'No se encontró el producto en la foto.');
+          'No se encontró el producto en la foto.',
+        );
       }
       final jpg = await _composeOnWhite(cutout, box);
       final name = '${newId()}.jpg';
@@ -86,8 +91,9 @@ class BackgroundRemover {
   /// o `null` si no se pudo. Lo usa el reconocimiento por foto.
   static Future<Uint8List?> cutoutPng(String absolutePath) async {
     try {
-      final result =
-          await _seg.processImage(InputImage.fromFilePath(absolutePath));
+      final result = await _seg.processImage(
+        InputImage.fromFilePath(absolutePath),
+      );
       final png = result.foregroundBitmap;
       return (png == null || png.isEmpty) ? null : png;
     } catch (_) {
@@ -124,7 +130,11 @@ class BackgroundRemover {
     // Ignorar "manchitas" sueltas: el producto debe ocupar algo de la foto.
     if ((maxX - minX) < w * 0.05 && (maxY - minY) < h * 0.05) return null;
     return ui.Rect.fromLTRB(
-        minX.toDouble(), minY.toDouble(), maxX + 1.0, maxY + 1.0);
+      minX.toDouble(),
+      minY.toDouble(),
+      maxX + 1.0,
+      maxY + 1.0,
+    );
   }
 
   /// Dibuja el producto centrado en un cuadro blanco y lo codifica en JPEG.
@@ -134,7 +144,11 @@ class BackgroundRemover {
     final scale = _outputSize / canvasSide;
     final dstW = box.width * scale, dstH = box.height * scale;
     final dst = ui.Rect.fromLTWH(
-        (_outputSize - dstW) / 2, (_outputSize - dstH) / 2, dstW, dstH);
+      (_outputSize - dstW) / 2,
+      (_outputSize - dstH) / 2,
+      dstW,
+      dstH,
+    );
 
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);

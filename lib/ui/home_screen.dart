@@ -19,10 +19,40 @@ class HomeScreen extends ConsumerWidget {
         actions: [
           PopupMenuButton<String>(
             onSelected: (v) {
-              if (v == 'order') showReorderSections(context, ref);
+              switch (v) {
+                case 'order':
+                  showReorderSections(context, ref);
+                case 'audit':
+                  context.push('/audit');
+                case 'trash':
+                  context.push('/trash');
+              }
             },
             itemBuilder: (_) => const [
-              PopupMenuItem(value: 'order', child: Text('Ordenar secciones')),
+              PopupMenuItem(
+                value: 'audit',
+                child: ListTile(
+                  leading: Icon(Icons.history),
+                  title: Text('Registro de movimientos'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'trash',
+                child: ListTile(
+                  leading: Icon(Icons.delete_outline),
+                  title: Text('Papelera'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'order',
+                child: ListTile(
+                  leading: Icon(Icons.swap_vert),
+                  title: Text('Ordenar secciones'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
             ],
           ),
         ],
@@ -37,18 +67,19 @@ class HomeScreen extends ConsumerWidget {
               data: (list) => list.isEmpty
                   ? const EmptyState(
                       icon: Icons.category_outlined,
-                      message: 'No hay secciones.\nCree una con el botón +')
+                      message: 'No hay secciones.\nCree una con el botón +',
+                    )
                   : GridView.builder(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
                       gridDelegate:
                           const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 160,
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        // Más alto que ancho: deja lugar a nombres de 2 líneas
-                        // aunque el celular use letra grande.
-                        childAspectRatio: 0.78,
-                      ),
+                            maxCrossAxisExtent: 160,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            // Más alto que ancho: deja lugar a nombres de 2 líneas
+                            // aunque el celular use letra grande.
+                            childAspectRatio: 0.78,
+                          ),
                       itemCount: list.length,
                       itemBuilder: (_, i) {
                         final s = list[i];
@@ -57,11 +88,14 @@ class HomeScreen extends ConsumerWidget {
                           color: color.withValues(alpha: 0.12),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
-                            side: BorderSide(color: color.withValues(alpha: 0.5)),
+                            side: BorderSide(
+                              color: color.withValues(alpha: 0.5),
+                            ),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
-                            onTap: () => context.push('/section/${s.section.id}'),
+                            onTap: () =>
+                                context.push('/section/${s.section.id}'),
                             onLongPress: () =>
                                 showSectionForm(context, section: s.section),
                             child: Padding(
@@ -74,24 +108,30 @@ class HomeScreen extends ConsumerWidget {
                                     child: FittedBox(
                                       child: Padding(
                                         padding: const EdgeInsets.all(4),
-                                        child: Text(s.section.icon,
-                                            style:
-                                                const TextStyle(fontSize: 40)),
+                                        child: Text(
+                                          s.section.icon,
+                                          style: const TextStyle(fontSize: 40),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                  Text(s.section.name,
-                                      textAlign: TextAlign.center,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          height: 1.15)),
-                                  Text('${s.productCount} prod.',
-                                      maxLines: 1,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall),
+                                  Text(
+                                    s.section.name,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.15,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${s.productCount} prod.',
+                                    maxLines: 1,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
                                 ],
                               ),
                             ),
@@ -120,32 +160,34 @@ class _SearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-      child: Row(children: [
-        Expanded(
-          child: SearchBar(
-            hintText: 'Buscar producto…',
-            leading: const Icon(Icons.search),
-            elevation: const WidgetStatePropertyAll(1),
-            onTap: () => context.push('/search'),
-            // Solo abre la pantalla de búsqueda; no se escribe aquí.
-            keyboardType: TextInputType.none,
+      child: Row(
+        children: [
+          Expanded(
+            child: SearchBar(
+              hintText: 'Buscar producto…',
+              leading: const Icon(Icons.search),
+              elevation: const WidgetStatePropertyAll(1),
+              onTap: () => context.push('/search'),
+              // Solo abre la pantalla de búsqueda; no se escribe aquí.
+              keyboardType: TextInputType.none,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        IconButton.filledTonal(
-          iconSize: 30,
-          tooltip: 'Identificar por foto',
-          onPressed: () => context.push('/identify'),
-          icon: const Icon(Icons.photo_camera),
-        ),
-        const SizedBox(width: 6),
-        IconButton.filled(
-          iconSize: 30,
-          tooltip: 'Escanear código',
-          onPressed: () => context.push('/scan'),
-          icon: const Icon(Icons.qr_code_scanner),
-        ),
-      ]),
+          const SizedBox(width: 8),
+          IconButton.filledTonal(
+            iconSize: 30,
+            tooltip: 'Identificar por foto',
+            onPressed: () => context.push('/identify'),
+            icon: const Icon(Icons.photo_camera),
+          ),
+          const SizedBox(width: 6),
+          IconButton.filled(
+            iconSize: 30,
+            tooltip: 'Escanear código',
+            onPressed: () => context.push('/scan'),
+            icon: const Icon(Icons.qr_code_scanner),
+          ),
+        ],
+      ),
     );
   }
 }

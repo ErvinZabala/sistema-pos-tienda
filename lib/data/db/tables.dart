@@ -33,7 +33,8 @@ class Products extends Table with SyncColumns {
   TextColumn get presentation => text().nullable()();
   TextColumn get barcode => text().nullable()();
   IntColumn get priceCents => integer()();
-  IntColumn get saleUnit => intEnum<SaleUnit>().withDefault(const Constant(0))();
+  IntColumn get saleUnit =>
+      intEnum<SaleUnit>().withDefault(const Constant(0))();
   RealColumn get stock => real().withDefault(const Constant(0))();
   RealColumn get minStock => real().nullable()();
   TextColumn get location => text().nullable()();
@@ -83,6 +84,48 @@ class PhotoFingerprints extends Table {
   TextColumn get histogram => text()();
   TextColumn get ocrText => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Qué se hizo, para el registro de movimientos.
+enum AuditAction {
+  productCreated,
+  productUpdated,
+  priceChanged,
+  productDeleted,
+  productRestored,
+  sectionCreated,
+  sectionUpdated,
+  sectionDeleted,
+  sectionRestored,
+  reverted,
+}
+
+/// Registro de movimientos: quién hizo qué, cuándo, y cómo estaba antes.
+/// `beforeJson` / `afterJson` guardan una copia completa del producto o la
+/// sección, para poder mostrar el cambio y revertirlo.
+class AuditEntries extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get at => dateTime().withDefault(currentDateAndTime)();
+  TextColumn get actorId => text()();
+  TextColumn get actorName => text()();
+  TextColumn get actorRole => text()();
+  TextColumn get action => textEnum<AuditAction>()();
+
+  /// 'product' o 'section'.
+  TextColumn get entityType => text()();
+  TextColumn get entityId => text()();
+  TextColumn get targetName => text().named('entity_name')();
+  TextColumn get beforeJson => text().nullable()();
+  TextColumn get afterJson => text().nullable()();
+
+  /// Si este movimiento fue revertido: id del movimiento que lo revirtió.
+  TextColumn get revertedBy => text().nullable()();
+
+  /// Si este movimiento ES una reversión: id del movimiento revertido.
+  TextColumn get revertsId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

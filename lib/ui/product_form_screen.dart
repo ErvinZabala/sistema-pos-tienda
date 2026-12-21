@@ -31,9 +31,9 @@ class ProductFormScreen extends ConsumerStatefulWidget {
 
 class _PackageRow {
   _PackageRow({String name = '', String units = '', String price = ''})
-      : name = TextEditingController(text: name),
-        units = TextEditingController(text: units),
-        price = TextEditingController(text: price);
+    : name = TextEditingController(text: name),
+      units = TextEditingController(text: units),
+      price = TextEditingController(text: price);
   final TextEditingController name, units, price;
   void dispose() {
     name.dispose();
@@ -44,8 +44,8 @@ class _PackageRow {
 
 class _TierRow {
   _TierRow({String minQty = '', String price = ''})
-      : minQty = TextEditingController(text: minQty),
-        price = TextEditingController(text: price);
+    : minQty = TextEditingController(text: minQty),
+      price = TextEditingController(text: price);
   final TextEditingController minQty, price;
   void dispose() {
     minQty.dispose();
@@ -96,8 +96,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   Future<void> _loadAsync() async {
     final db = ref.read(dbProvider);
     final sections = await db.allSections();
-    final detail =
-        _editing ? await db.watchProductDetail(widget.productId!).first : null;
+    final detail = _editing
+        ? await db.watchProductDetail(widget.productId!).first
+        : null;
     if (mounted) setState(() => _fill(sections, detail));
   }
 
@@ -119,26 +120,49 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         _sectionId = p.sectionId;
         _saleUnit = p.saleUnit;
         _photos.addAll(d.photos.map((x) => x.localPath));
-        _packages.addAll(d.packages.map((x) => _PackageRow(
-            name: x.name,
-            units: formatQty(x.units),
-            price: centsToInput(x.priceCents))));
-        _tiers.addAll(d.tiers.map((x) => _TierRow(
-            minQty: formatQty(x.minQty), price: centsToInput(x.unitPriceCents))));
-        _showMore = p.brand != null ||
+        _packages.addAll(
+          d.packages.map(
+            (x) => _PackageRow(
+              name: x.name,
+              units: formatQty(x.units),
+              price: centsToInput(x.priceCents),
+            ),
+          ),
+        );
+        _tiers.addAll(
+          d.tiers.map(
+            (x) => _TierRow(
+              minQty: formatQty(x.minQty),
+              price: centsToInput(x.unitPriceCents),
+            ),
+          ),
+        );
+        _showMore =
+            p.brand != null ||
             p.minStock != null ||
             p.location != null ||
             _packages.isNotEmpty ||
             _tiers.isNotEmpty;
       }
     }
-    if (_sectionId == null && _sections.isNotEmpty) _sectionId = _sections.first.id;
+    if (_sectionId == null && _sections.isNotEmpty) {
+      _sectionId = _sections.first.id;
+    }
     _loading = false;
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _brand, _presentation, _price, _barcode, _stock, _minStock, _location]) {
+    for (final c in [
+      _name,
+      _brand,
+      _presentation,
+      _price,
+      _barcode,
+      _stock,
+      _minStock,
+      _location,
+    ]) {
       c.dispose();
     }
     for (final r in _packages) {
@@ -160,7 +184,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       final chosen = await PhotoPreviewScreen.open(context, rel);
       if (chosen != null && mounted) setState(() => _photos.add(chosen));
     } catch (e) {
-      if (mounted) showSnack(context, 'No se pudo cargar la foto: $e', error: true);
+      if (mounted) {
+        showSnack(context, 'No se pudo cargar la foto: $e', error: true);
+      }
     }
   }
 
@@ -177,35 +203,39 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     }
     setState(() => _saving = true);
     try {
-      final id = await ref.read(dbProvider).saveProduct(ProductDraft(
-            id: widget.productId,
-            sectionId: _sectionId!,
-            name: _name.text,
-            brand: _brand.text,
-            presentation: _presentation.text,
-            barcode: _barcode.text,
-            priceCents: parseBsToCents(_price.text)!,
-            saleUnit: _saleUnit,
-            stock: parseQty(_stock.text) ?? 0,
-            minStock: parseQty(_minStock.text),
-            location: _location.text,
-            photoPaths: _photos,
-            packages: [
-              for (final r in _packages)
-                (
-                  name: r.name.text,
-                  units: parseQty(r.units.text) ?? 0,
-                  priceCents: parseBsToCents(r.price.text) ?? 0,
-                ),
-            ],
-            tiers: [
-              for (final r in _tiers)
-                (
-                  minQty: parseQty(r.minQty.text) ?? 0,
-                  unitPriceCents: parseBsToCents(r.price.text) ?? 0,
-                ),
-            ],
-          ));
+      final id = await ref
+          .read(dbProvider)
+          .saveProduct(
+            ProductDraft(
+              id: widget.productId,
+              sectionId: _sectionId!,
+              name: _name.text,
+              brand: _brand.text,
+              presentation: _presentation.text,
+              barcode: _barcode.text,
+              priceCents: parseBsToCents(_price.text)!,
+              saleUnit: _saleUnit,
+              stock: parseQty(_stock.text) ?? 0,
+              minStock: parseQty(_minStock.text),
+              location: _location.text,
+              photoPaths: _photos,
+              packages: [
+                for (final r in _packages)
+                  (
+                    name: r.name.text,
+                    units: parseQty(r.units.text) ?? 0,
+                    priceCents: parseBsToCents(r.price.text) ?? 0,
+                  ),
+              ],
+              tiers: [
+                for (final r in _tiers)
+                  (
+                    minQty: parseQty(r.minQty.text) ?? 0,
+                    unitPriceCents: parseBsToCents(r.price.text) ?? 0,
+                  ),
+              ],
+            ),
+          );
       // En segundo plano: huellas de las fotos nuevas para reconocer por foto.
       ProductRecognizer.ensureFingerprints(ref.read(dbProvider)).ignore();
       if (!mounted) return;
@@ -232,13 +262,17 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   }
 
   String? _optionalQty(String? v) =>
-      (v == null || v.trim().isEmpty || parseQty(v) != null) ? null : 'Número inválido';
+      (v == null || v.trim().isEmpty || parseQty(v) != null)
+      ? null
+      : 'Número inválido';
 
   @override
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: Text(_editing ? 'Editar producto' : 'Nuevo producto')),
+        appBar: AppBar(
+          title: Text(_editing ? 'Editar producto' : 'Nuevo producto'),
+        ),
         body: const DelayedLoading(),
       );
     }
@@ -247,7 +281,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     final decimalKb = const TextInputType.numberWithOptions(decimal: true);
 
     return Scaffold(
-      appBar: AppBar(title: Text(_editing ? 'Editar producto' : 'Nuevo producto')),
+      appBar: AppBar(
+        title: Text(_editing ? 'Editar producto' : 'Nuevo producto'),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -262,18 +298,21 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   for (var i = 0; i < _photos.length; i++)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: Stack(children: [
-                        PhotoThumb(_photos[i], size: 110),
-                        Positioned(
-                          top: 2,
-                          right: 2,
-                          child: IconButton.filledTonal(
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.close, size: 18),
-                            onPressed: () => setState(() => _photos.removeAt(i)),
+                      child: Stack(
+                        children: [
+                          PhotoThumb(_photos[i], size: 110),
+                          Positioned(
+                            top: 2,
+                            right: 2,
+                            child: IconButton.filledTonal(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: () =>
+                                  setState(() => _photos.removeAt(i)),
+                            ),
                           ),
-                        ),
-                      ]),
+                        ],
+                      ),
                     ),
                   if (_photos.length < _maxPhotos) ...[
                     _PhotoButton(
@@ -291,8 +330,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 ],
               ),
             ),
-            Text('Fotos opcionales (hasta $_maxPhotos)',
-                style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              'Fotos opcionales (hasta $_maxPhotos)',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const SizedBox(height: 16),
 
             // ── Datos principales ──
@@ -300,14 +341,18 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               controller: _name,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                  labelText: 'Nombre *', hintText: 'Ej. Leche PIL Entera'),
+                labelText: 'Nombre *',
+                hintText: 'Ej. Leche PIL Entera',
+              ),
               validator: _required,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _presentation,
               decoration: const InputDecoration(
-                  labelText: 'Presentación', hintText: 'Ej. 1 L, 500 g, x6'),
+                labelText: 'Presentación',
+                hintText: 'Ej. 1 L, 500 g, x6',
+              ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
@@ -315,7 +360,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               decoration: const InputDecoration(labelText: 'Sección *'),
               items: [
                 for (final s in _sections)
-                  DropdownMenuItem(value: s.id, child: Text('${s.icon} ${s.name}')),
+                  DropdownMenuItem(
+                    value: s.id,
+                    child: Text('${s.icon} ${s.name}'),
+                  ),
               ],
               onChanged: (v) => setState(() => _sectionId = v),
               validator: (v) => v == null ? 'Elija una sección' : null,
@@ -324,13 +372,15 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             SegmentedButton<SaleUnit>(
               segments: const [
                 ButtonSegment(
-                    value: SaleUnit.unit,
-                    icon: Icon(Icons.looks_one_outlined),
-                    label: Text('Por unidad')),
+                  value: SaleUnit.unit,
+                  icon: Icon(Icons.looks_one_outlined),
+                  label: Text('Por unidad'),
+                ),
                 ButtonSegment(
-                    value: SaleUnit.kg,
-                    icon: Icon(Icons.scale_outlined),
-                    label: Text('Por kilo')),
+                  value: SaleUnit.kg,
+                  icon: Icon(Icons.scale_outlined),
+                  label: Text('Por kilo'),
+                ),
               ],
               selected: {_saleUnit},
               onSelectionChanged: (s) => setState(() => _saleUnit = s.first),
@@ -364,7 +414,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             TextFormField(
               controller: _stock,
               keyboardType: decimalKb,
-              decoration: InputDecoration(labelText: 'Stock actual', suffixText: unitLabel),
+              decoration: InputDecoration(
+                labelText: 'Stock actual',
+                suffixText: unitLabel,
+              ),
               validator: _optionalQty,
             ),
 
@@ -373,7 +426,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Más detalles'),
-              subtitle: const Text('Marca, ubicación, presentaciones, precio por mayor'),
+              subtitle: const Text(
+                'Marca, ubicación, presentaciones, precio por mayor',
+              ),
               trailing: Icon(_showMore ? Icons.expand_less : Icons.expand_more),
               onTap: () => setState(() => _showMore = !_showMore),
             ),
@@ -381,21 +436,28 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               TextFormField(
                 controller: _brand,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Marca', hintText: 'Ej. PIL'),
+                decoration: const InputDecoration(
+                  labelText: 'Marca',
+                  hintText: 'Ej. PIL',
+                ),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _location,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
-                    labelText: 'Ubicación', hintText: 'Ej. Estante 2, Refrigerador'),
+                  labelText: 'Ubicación',
+                  hintText: 'Ej. Estante 2, Refrigerador',
+                ),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _minStock,
                 keyboardType: decimalKb,
                 decoration: InputDecoration(
-                    labelText: 'Avisar cuando queden', suffixText: unitLabel),
+                  labelText: 'Avisar cuando queden',
+                  suffixText: unitLabel,
+                ),
                 validator: _optionalQty,
               ),
               const SizedBox(height: 20),
@@ -408,7 +470,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 _PackageEditor(
                   row: _packages[i],
                   unitLabel: unitLabel,
-                  onRemove: () => setState(() => _packages.removeAt(i).dispose()),
+                  onRemove: () =>
+                      setState(() => _packages.removeAt(i).dispose()),
                 ),
               const SizedBox(height: 20),
               _SubHeader(
@@ -441,7 +504,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 }
 
 class _PhotoButton extends StatelessWidget {
-  const _PhotoButton({required this.icon, required this.label, required this.onTap});
+  const _PhotoButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -458,11 +525,14 @@ class _PhotoButton extends StatelessWidget {
         child: SizedBox(
           width: 110,
           height: 110,
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 36, color: scheme.primary),
-            const SizedBox(height: 4),
-            Text(label),
-          ]),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 36, color: scheme.primary),
+              const SizedBox(height: 4),
+              Text(label),
+            ],
+          ),
         ),
       ),
     );
@@ -470,27 +540,44 @@ class _PhotoButton extends StatelessWidget {
 }
 
 class _SubHeader extends StatelessWidget {
-  const _SubHeader({required this.title, required this.help, required this.onAdd});
+  const _SubHeader({
+    required this.title,
+    required this.help,
+    required this.onAdd,
+  });
   final String title;
   final String help;
   final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
-    return Row(children: [
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          Text(help, style: Theme.of(context).textTheme.bodySmall),
-        ]),
-      ),
-      TextButton.icon(onPressed: onAdd, icon: const Icon(Icons.add), label: const Text('Agregar')),
-    ]);
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              Text(help, style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
+        ),
+        TextButton.icon(
+          onPressed: onAdd,
+          icon: const Icon(Icons.add),
+          label: const Text('Agregar'),
+        ),
+      ],
+    );
   }
 }
 
 class _PackageEditor extends StatelessWidget {
-  const _PackageEditor({required this.row, required this.unitLabel, required this.onRemove});
+  const _PackageEditor({
+    required this.row,
+    required this.unitLabel,
+    required this.onRemove,
+  });
   final _PackageRow row;
   final String unitLabel;
   final VoidCallback onRemove;
@@ -500,44 +587,64 @@ class _PackageEditor extends StatelessWidget {
     const kb = TextInputType.numberWithOptions(decimal: true);
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          flex: 4,
-          child: TextFormField(
-            controller: row.name,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Nombre', hintText: 'Maple'),
-            validator: (v) => (v ?? '').trim().isEmpty ? 'Falta' : null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 4,
+            child: TextFormField(
+              controller: row.name,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Nombre',
+                hintText: 'Maple',
+              ),
+              validator: (v) => (v ?? '').trim().isEmpty ? 'Falta' : null,
+            ),
           ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          flex: 3,
-          child: TextFormField(
-            controller: row.units,
-            keyboardType: kb,
-            decoration: InputDecoration(labelText: 'Cant.', suffixText: unitLabel),
-            validator: (v) => (parseQty(v ?? '') ?? 0) <= 0 ? 'Falta' : null,
+          const SizedBox(width: 6),
+          Expanded(
+            flex: 3,
+            child: TextFormField(
+              controller: row.units,
+              keyboardType: kb,
+              decoration: InputDecoration(
+                labelText: 'Cant.',
+                suffixText: unitLabel,
+              ),
+              validator: (v) => (parseQty(v ?? '') ?? 0) <= 0 ? 'Falta' : null,
+            ),
           ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          flex: 3,
-          child: TextFormField(
-            controller: row.price,
-            keyboardType: kb,
-            decoration: const InputDecoration(labelText: 'Precio', prefixText: 'Bs '),
-            validator: (v) => (parseBsToCents(v ?? '') ?? 0) <= 0 ? 'Falta' : null,
+          const SizedBox(width: 6),
+          Expanded(
+            flex: 3,
+            child: TextFormField(
+              controller: row.price,
+              keyboardType: kb,
+              decoration: const InputDecoration(
+                labelText: 'Precio',
+                prefixText: 'Bs ',
+              ),
+              validator: (v) =>
+                  (parseBsToCents(v ?? '') ?? 0) <= 0 ? 'Falta' : null,
+            ),
           ),
-        ),
-        IconButton(onPressed: onRemove, icon: const Icon(Icons.remove_circle_outline)),
-      ]),
+          IconButton(
+            onPressed: onRemove,
+            icon: const Icon(Icons.remove_circle_outline),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _TierEditor extends StatelessWidget {
-  const _TierEditor({required this.row, required this.unitLabel, required this.onRemove});
+  const _TierEditor({
+    required this.row,
+    required this.unitLabel,
+    required this.onRemove,
+  });
   final _TierRow row;
   final String unitLabel;
   final VoidCallback onRemove;
@@ -547,26 +654,40 @@ class _TierEditor extends StatelessWidget {
     const kb = TextInputType.numberWithOptions(decimal: true);
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          child: TextFormField(
-            controller: row.minQty,
-            keyboardType: kb,
-            decoration: InputDecoration(labelText: 'Desde', suffixText: unitLabel),
-            validator: (v) => (parseQty(v ?? '') ?? 0) <= 1 ? 'Mayor a 1' : null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: TextFormField(
+              controller: row.minQty,
+              keyboardType: kb,
+              decoration: InputDecoration(
+                labelText: 'Desde',
+                suffixText: unitLabel,
+              ),
+              validator: (v) =>
+                  (parseQty(v ?? '') ?? 0) <= 1 ? 'Mayor a 1' : null,
+            ),
           ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: TextFormField(
-            controller: row.price,
-            keyboardType: kb,
-            decoration: const InputDecoration(labelText: 'Precio c/u', prefixText: 'Bs '),
-            validator: (v) => (parseBsToCents(v ?? '') ?? 0) <= 0 ? 'Falta' : null,
+          const SizedBox(width: 6),
+          Expanded(
+            child: TextFormField(
+              controller: row.price,
+              keyboardType: kb,
+              decoration: const InputDecoration(
+                labelText: 'Precio c/u',
+                prefixText: 'Bs ',
+              ),
+              validator: (v) =>
+                  (parseBsToCents(v ?? '') ?? 0) <= 0 ? 'Falta' : null,
+            ),
           ),
-        ),
-        IconButton(onPressed: onRemove, icon: const Icon(Icons.remove_circle_outline)),
-      ]),
+          IconButton(
+            onPressed: onRemove,
+            icon: const Icon(Icons.remove_circle_outline),
+          ),
+        ],
+      ),
     );
   }
 }

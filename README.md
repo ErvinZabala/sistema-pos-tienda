@@ -30,9 +30,9 @@ flutter run                   # con un celular Android conectado
 
 | # | Etapa | Estado |
 |---|---|---|
-| 1 | Secciones, productos, fotos, buscador, escáner | 🚧 En curso |
-| 2 | Prueba de reconocimiento por foto | ⏳ |
-| 3 | Registro de movimientos y control | ⏳ |
+| 1 | Secciones, productos, fotos, buscador, escáner, quitar fondo, identificar por foto | ✅ |
+| 2 | Prueba de reconocimiento por foto (15–20 productos reales) | 🔔 Pendiente: hacerla cuando haya productos cargados |
+| 3 | Registro de movimientos y control | 🚧 En curso |
 | 4 | Inventario por lotes y vencimientos | ⏳ |
 | 5 | Ventas | ⏳ |
 | 6 | Sincronización sin internet | ⏳ |

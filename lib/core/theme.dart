@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 
 /// Tema de la app: botones y textos grandes, pensados para usar
 /// rápido en el mostrador.
@@ -27,9 +28,9 @@ ThemeData buildTheme() {
     listTileTheme: const ListTileThemeData(minVerticalPadding: 10),
     // Transición de pantallas: deslizar de lado, sin desvanecer a un color
     // de fondo (el desvanecido por defecto de Android se ve como parpadeo).
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-    }),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {TargetPlatform.android: CupertinoPageTransitionsBuilder()},
+    ),
   );
 }
 

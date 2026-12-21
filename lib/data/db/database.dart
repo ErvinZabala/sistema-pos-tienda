@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:uuid/uuid.dart';
@@ -79,6 +81,18 @@ class ProductDraft {
   final List<({double minQty, int unitPriceCents})> tiers;
 }
 
+/// Persona que hace los cambios (para el registro de movimientos).
+class Actor {
+  const Actor({required this.id, required this.name, required this.role});
+  final String id;
+  final String name;
+
+  /// 'owner' (Dueña), 'manager' (Encargado) o 'helper' (Ayudante).
+  final String role;
+
+  static const owner = Actor(id: 'local-owner', name: 'Dueña', role: 'owner');
+}
+
 /// Error de negocio con mensaje para mostrar al usuario.
 class DbValidationException implements Exception {
   DbValidationException(this.message);
@@ -87,38 +101,76 @@ class DbValidationException implements Exception {
   String toString() => message;
 }
 
-@DriftDatabase(tables: [
-  Sections,
-  Products,
-  ProductPhotos,
-  ProductPackages,
-  PriceTiers,
-  PhotoFingerprints,
-])
+@DriftDatabase(
+  tables: [
+    Sections,
+    Products,
+    ProductPhotos,
+    ProductPackages,
+    PriceTiers,
+    PhotoFingerprints,
+    AuditEntries,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-      : super(executor ?? driftDatabase(name: 'sistema_pos'));
+    : super(executor ?? driftDatabase(name: 'sistema_pos'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          await m.createIndex(Index('idx_products_section',
-              'CREATE INDEX idx_products_section ON products (section_id)'));
-          await m.createIndex(Index('idx_products_barcode',
-              'CREATE INDEX idx_products_barcode ON products (barcode)'));
-          await _seedSections();
-        },
-        onUpgrade: (m, from, to) async {
-          if (from < 2) await m.createTable(photoFingerprints);
-        },
-        beforeOpen: (details) async {
-          await customStatement('PRAGMA foreign_keys = ON');
-        },
+    onCreate: (m) async {
+      await m.createAll();
+      await m.createIndex(
+        Index(
+          'idx_products_section',
+          'CREATE INDEX idx_products_section ON products (section_id)',
+        ),
       );
+      await m.createIndex(
+        Index(
+          'idx_products_barcode',
+          'CREATE INDEX idx_products_barcode ON products (barcode)',
+        ),
+      );
+      await m.createIndex(
+        Index(
+          'idx_audit_at',
+          'CREATE INDEX idx_audit_at ON audit_entries (at)',
+        ),
+      );
+      await m.createIndex(
+        Index(
+          'idx_audit_entity',
+          'CREATE INDEX idx_audit_entity ON audit_entries (entity_id)',
+        ),
+      );
+      await _seedSections();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(photoFingerprints);
+      if (from < 3) {
+        await m.createTable(auditEntries);
+        await m.createIndex(
+          Index(
+            'idx_audit_at',
+            'CREATE INDEX idx_audit_at ON audit_entries (at)',
+          ),
+        );
+        await m.createIndex(
+          Index(
+            'idx_audit_entity',
+            'CREATE INDEX idx_audit_entity ON audit_entries (entity_id)',
+          ),
+        );
+      }
+    },
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
 
   /// Secciones iniciales acordadas con la tienda.
   Future<void> _seedSections() async {
@@ -151,33 +203,82 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  // ───────────────────────── Quién hace los cambios ─────────────────────────
+
+  /// Usuario que está usando la app. Hasta que exista el login (Etapa 6)
+  /// todo se registra a nombre de la Dueña.
+  Actor actor = Actor.owner;
+
+  /// Escribe un movimiento en el registro. Devuelve su id.
+  Future<String> writeAudit({
+    required AuditAction action,
+    required String entityType,
+    required String entityId,
+    required String entityName,
+    Map<String, dynamic>? before,
+    Map<String, dynamic>? after,
+    String? revertsId,
+  }) async {
+    final id = newId();
+    await into(auditEntries).insert(
+      AuditEntriesCompanion.insert(
+        id: id,
+        at: Value(DateTime.now()),
+        actorId: actor.id,
+        actorName: actor.name,
+        actorRole: actor.role,
+        action: action,
+        entityType: entityType,
+        entityId: entityId,
+        targetName: entityName,
+        beforeJson: Value(before == null ? null : jsonEncode(before)),
+        afterJson: Value(after == null ? null : jsonEncode(after)),
+        revertsId: Value(revertsId),
+      ),
+    );
+    return id;
+  }
+
+  Future<Section?> sectionById(String id) =>
+      (select(sections)..where((s) => s.id.equals(id))).getSingleOrNull();
+
+  Future<Product?> productById(String id) =>
+      (select(products)..where((p) => p.id.equals(id))).getSingleOrNull();
+
   // ───────────────────────── Secciones ─────────────────────────
 
   Stream<List<SectionWithCount>> watchSections() {
     final count = products.id.count();
-    final query = select(sections).join([
-      leftOuterJoin(
-        products,
-        products.sectionId.equalsExp(sections.id) & products.deletedAt.isNull(),
-        useColumns: false,
-      ),
-    ])
-      ..addColumns([count])
-      ..where(sections.deletedAt.isNull())
-      ..groupBy([sections.id])
-      ..orderBy([OrderingTerm.asc(sections.sortOrder)]);
-    return query.watch().map((rows) => rows
-        .map((r) => SectionWithCount(r.readTable(sections), r.read(count) ?? 0))
-        .toList());
+    final query =
+        select(sections).join([
+            leftOuterJoin(
+              products,
+              products.sectionId.equalsExp(sections.id) &
+                  products.deletedAt.isNull(),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([count])
+          ..where(sections.deletedAt.isNull())
+          ..groupBy([sections.id])
+          ..orderBy([OrderingTerm.asc(sections.sortOrder)]);
+    return query.watch().map(
+      (rows) => rows
+          .map(
+            (r) => SectionWithCount(r.readTable(sections), r.read(count) ?? 0),
+          )
+          .toList(),
+    );
   }
 
   Stream<Section?> watchSection(String id) =>
       (select(sections)..where((s) => s.id.equals(id))).watchSingleOrNull();
 
-  Future<List<Section>> allSections() => (select(sections)
-        ..where((s) => s.deletedAt.isNull())
-        ..orderBy([(s) => OrderingTerm.asc(s.sortOrder)]))
-      .get();
+  Future<List<Section>> allSections() =>
+      (select(sections)
+            ..where((s) => s.deletedAt.isNull())
+            ..orderBy([(s) => OrderingTerm.asc(s.sortOrder)]))
+          .get();
 
   Future<void> saveSection({
     String? id,
@@ -186,64 +287,121 @@ class AppDatabase extends _$AppDatabase {
     required int color,
   }) async {
     final trimmed = name.trim();
-    if (trimmed.isEmpty) throw DbValidationException('El nombre es obligatorio');
-    final dup = await (select(sections)
-          ..where((s) =>
-              s.deletedAt.isNull() &
-              s.name.lower().equals(trimmed.toLowerCase()) &
-              (id == null ? const Constant(true) : s.id.equals(id).not())))
-        .getSingleOrNull();
-    if (dup != null) {
-      throw DbValidationException('Ya existe una sección llamada "${dup.name}"');
+    if (trimmed.isEmpty) {
+      throw DbValidationException('El nombre es obligatorio');
     }
-    if (id == null) {
-      final maxOrder = sections.sortOrder.max();
-      final last = await (selectOnly(sections)..addColumns([maxOrder]))
-          .map((r) => r.read(maxOrder))
-          .getSingle();
-      await into(sections).insert(SectionsCompanion.insert(
-        id: newId(),
-        name: trimmed,
-        icon: Value(icon),
-        color: Value(color),
-        sortOrder: Value((last ?? -1) + 1),
-      ));
-    } else {
-      await (update(sections)..where((s) => s.id.equals(id))).write(
-        SectionsCompanion(
-          name: Value(trimmed),
-          icon: Value(icon),
-          color: Value(color),
-          updatedAt: Value(DateTime.now()),
-        ),
+    final dup =
+        await (select(sections)..where(
+              (s) =>
+                  s.deletedAt.isNull() &
+                  s.name.lower().equals(trimmed.toLowerCase()) &
+                  (id == null ? const Constant(true) : s.id.equals(id).not()),
+            ))
+            .getSingleOrNull();
+    if (dup != null) {
+      throw DbValidationException(
+        'Ya existe una sección llamada "${dup.name}"',
       );
     }
+    await transaction(() async {
+      if (id == null) {
+        final maxOrder = sections.sortOrder.max();
+        final last = await (selectOnly(
+          sections,
+        )..addColumns([maxOrder])).map((r) => r.read(maxOrder)).getSingle();
+        final newSectionId = newId();
+        await into(sections).insert(
+          SectionsCompanion.insert(
+            id: newSectionId,
+            name: trimmed,
+            icon: Value(icon),
+            color: Value(color),
+            sortOrder: Value((last ?? -1) + 1),
+          ),
+        );
+        final created = (await sectionById(newSectionId))!;
+        await writeAudit(
+          action: AuditAction.sectionCreated,
+          entityType: 'section',
+          entityId: newSectionId,
+          entityName: trimmed,
+          after: created.toJson(),
+        );
+      } else {
+        final before = await sectionById(id);
+        await (update(sections)..where((s) => s.id.equals(id))).write(
+          SectionsCompanion(
+            name: Value(trimmed),
+            icon: Value(icon),
+            color: Value(color),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+        final after = (await sectionById(id))!;
+        if (before != null &&
+            (before.name != after.name ||
+                before.icon != after.icon ||
+                before.color != after.color)) {
+          await writeAudit(
+            action: AuditAction.sectionUpdated,
+            entityType: 'section',
+            entityId: id,
+            entityName: trimmed,
+            before: before.toJson(),
+            after: after.toJson(),
+          );
+        }
+      }
+    });
   }
 
   /// Solo se puede eliminar una sección vacía (para no perder productos).
   Future<void> deleteSection(String id) async {
     final count = products.id.count();
-    final n = await (selectOnly(products)
-          ..addColumns([count])
-          ..where(products.sectionId.equals(id) & products.deletedAt.isNull()))
-        .map((r) => r.read(count))
-        .getSingle();
+    final n =
+        await (selectOnly(products)
+              ..addColumns([count])
+              ..where(
+                products.sectionId.equals(id) & products.deletedAt.isNull(),
+              ))
+            .map((r) => r.read(count))
+            .getSingle();
     if ((n ?? 0) > 0) {
       throw DbValidationException(
-          'La sección tiene $n producto(s). Muévalos a otra sección antes de eliminarla.');
+        'La sección tiene $n producto(s). Muévalos a otra sección antes de eliminarla.',
+      );
     }
-    final now = DateTime.now();
-    await (update(sections)..where((s) => s.id.equals(id))).write(
-        SectionsCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+    await transaction(() async {
+      final before = await sectionById(id);
+      final now = DateTime.now();
+      await (update(sections)..where((s) => s.id.equals(id))).write(
+        SectionsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
+      if (before != null) {
+        await writeAudit(
+          action: AuditAction.sectionDeleted,
+          entityType: 'section',
+          entityId: id,
+          entityName: before.name,
+          before: before.toJson(),
+          after: (await sectionById(id))!.toJson(),
+        );
+      }
+    });
   }
 
   /// Guarda el nuevo orden de las secciones (lista de ids en orden).
   Future<void> reorderSections(List<String> orderedIds) async {
     await transaction(() async {
       for (var i = 0; i < orderedIds.length; i++) {
-        await (update(sections)..where((s) => s.id.equals(orderedIds[i])))
-            .write(SectionsCompanion(
-                sortOrder: Value(i), updatedAt: Value(DateTime.now())));
+        await (update(
+          sections,
+        )..where((s) => s.id.equals(orderedIds[i]))).write(
+          SectionsCompanion(
+            sortOrder: Value(i),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
       }
     });
   }
@@ -259,15 +417,14 @@ class AppDatabase extends _$AppDatabase {
             productPhotos.sortOrder.equals(0) &
             productPhotos.deletedAt.isNull(),
       ),
-    ])
-      ..where(products.deletedAt.isNull());
+    ])..where(products.deletedAt.isNull());
   }
 
   ProductListItem _toListItem(TypedResult r) => ProductListItem(
-        r.readTable(products),
-        r.readTableOrNull(productPhotos)?.localPath,
-        r.readTable(sections).name,
-      );
+    r.readTable(products),
+    r.readTableOrNull(productPhotos)?.localPath,
+    r.readTable(sections).name,
+  );
 
   Stream<List<ProductListItem>> watchProductsInSection(String sectionId) {
     final q = _productListQuery()
@@ -278,14 +435,20 @@ class AppDatabase extends _$AppDatabase {
 
   /// Busca por palabras: "omo 500" encuentra "Detergente Omo 500g".
   /// Cada palabra debe aparecer en nombre, marca, presentación o código.
-  Stream<List<ProductListItem>> searchProducts(String query,
-      {String? sectionId, int limit = 60}) {
-    final words =
-        normalize(query).split(' ').where((w) => w.isNotEmpty).toList();
+  Stream<List<ProductListItem>> searchProducts(
+    String query, {
+    String? sectionId,
+    int limit = 60,
+  }) {
+    final words = normalize(query)
+        .split(' ')
+        .where((w) => w.isNotEmpty)
+        .toList();
     final q = _productListQuery();
     for (final w in words) {
-      q.where(products.searchText.like('%${_escapeLike(w)}%',
-          escapeChar: r'\'));
+      q.where(
+        products.searchText.like('%${_escapeLike(w)}%', escapeChar: r'\'),
+      );
     }
     if (sectionId != null) q.where(products.sectionId.equals(sectionId));
     q
@@ -306,26 +469,31 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Stream<ProductDetail?> watchProductDetail(String id) {
-    final productStream =
-        (select(products)..where((p) => p.id.equals(id))).watchSingleOrNull();
+    final productStream = (select(
+      products,
+    )..where((p) => p.id.equals(id))).watchSingleOrNull();
     return productStream.asyncMap((p) async {
       if (p == null || p.deletedAt != null) return null;
       return ProductDetail(
         product: p,
-        section: await (select(sections)..where((s) => s.id.equals(p.sectionId)))
-            .getSingle(),
-        photos: await (select(productPhotos)
-              ..where((x) => x.productId.equals(id) & x.deletedAt.isNull())
-              ..orderBy([(x) => OrderingTerm.asc(x.sortOrder)]))
-            .get(),
-        packages: await (select(productPackages)
-              ..where((x) => x.productId.equals(id) & x.deletedAt.isNull())
-              ..orderBy([(x) => OrderingTerm.asc(x.units)]))
-            .get(),
-        tiers: await (select(priceTiers)
-              ..where((x) => x.productId.equals(id) & x.deletedAt.isNull())
-              ..orderBy([(x) => OrderingTerm.asc(x.minQty)]))
-            .get(),
+        section: await (select(
+          sections,
+        )..where((s) => s.id.equals(p.sectionId))).getSingle(),
+        photos:
+            await (select(productPhotos)
+                  ..where((x) => x.productId.equals(id) & x.deletedAt.isNull())
+                  ..orderBy([(x) => OrderingTerm.asc(x.sortOrder)]))
+                .get(),
+        packages:
+            await (select(productPackages)
+                  ..where((x) => x.productId.equals(id) & x.deletedAt.isNull())
+                  ..orderBy([(x) => OrderingTerm.asc(x.units)]))
+                .get(),
+        tiers:
+            await (select(priceTiers)
+                  ..where((x) => x.productId.equals(id) & x.deletedAt.isNull())
+                  ..orderBy([(x) => OrderingTerm.asc(x.minQty)]))
+                .get(),
       );
     });
   }
@@ -343,7 +511,8 @@ class AppDatabase extends _$AppDatabase {
       final other = await findByBarcode(barcode);
       if (other != null && other.id != d.id) {
         throw DbValidationException(
-            'El código $barcode ya está registrado en "${other.name}"');
+          'El código $barcode ya está registrado en "${other.name}"',
+        );
       }
     }
 
@@ -353,6 +522,7 @@ class AppDatabase extends _$AppDatabase {
     final presentation = _clean(d.presentation);
 
     await transaction(() async {
+      final before = d.id == null ? null : await productById(id);
       final companion = ProductsCompanion(
         id: Value(id),
         sectionId: Value(d.sectionId),
@@ -365,55 +535,99 @@ class AppDatabase extends _$AppDatabase {
         stock: Value(d.stock),
         minStock: Value(d.minStock),
         location: Value(_clean(d.location)),
-        searchText: Value(buildSearchText(
+        searchText: Value(
+          buildSearchText(
             name: name,
             brand: brand,
             presentation: presentation,
-            barcode: barcode)),
+            barcode: barcode,
+          ),
+        ),
         updatedAt: Value(now),
       );
       if (d.id == null) {
         await into(products).insert(companion.copyWith(createdAt: Value(now)));
       } else {
-        await (update(products)..where((p) => p.id.equals(id))).write(companion);
+        await (update(
+          products,
+        )..where((p) => p.id.equals(id))).write(companion);
       }
 
       // Hijos: se marcan como borrados y se vuelven a insertar los actuales.
       // Así la sincronización futura ve exactamente qué cambió.
       final deleted = Value<DateTime?>(now);
-      await (update(productPhotos)
-            ..where((x) => x.productId.equals(id) & x.deletedAt.isNull()))
-          .write(ProductPhotosCompanion(deletedAt: deleted, updatedAt: Value(now)));
-      await (update(productPackages)
-            ..where((x) => x.productId.equals(id) & x.deletedAt.isNull()))
-          .write(ProductPackagesCompanion(deletedAt: deleted, updatedAt: Value(now)));
-      await (update(priceTiers)
-            ..where((x) => x.productId.equals(id) & x.deletedAt.isNull()))
-          .write(PriceTiersCompanion(deletedAt: deleted, updatedAt: Value(now)));
+      await (update(
+        productPhotos,
+      )..where((x) => x.productId.equals(id) & x.deletedAt.isNull())).write(
+        ProductPhotosCompanion(deletedAt: deleted, updatedAt: Value(now)),
+      );
+      await (update(
+        productPackages,
+      )..where((x) => x.productId.equals(id) & x.deletedAt.isNull())).write(
+        ProductPackagesCompanion(deletedAt: deleted, updatedAt: Value(now)),
+      );
+      await (update(
+        priceTiers,
+      )..where((x) => x.productId.equals(id) & x.deletedAt.isNull())).write(
+        PriceTiersCompanion(deletedAt: deleted, updatedAt: Value(now)),
+      );
 
       for (var i = 0; i < d.photoPaths.length && i < 3; i++) {
-        await into(productPhotos).insert(ProductPhotosCompanion.insert(
+        await into(productPhotos).insert(
+          ProductPhotosCompanion.insert(
             id: newId(),
             productId: id,
             localPath: d.photoPaths[i],
-            sortOrder: Value(i)));
+            sortOrder: Value(i),
+          ),
+        );
       }
       for (final p in d.packages) {
-        if (p.name.trim().isEmpty || p.units <= 0 || p.priceCents <= 0) continue;
-        await into(productPackages).insert(ProductPackagesCompanion.insert(
+        if (p.name.trim().isEmpty || p.units <= 0 || p.priceCents <= 0) {
+          continue;
+        }
+        await into(productPackages).insert(
+          ProductPackagesCompanion.insert(
             id: newId(),
             productId: id,
             name: p.name.trim(),
             units: p.units,
-            priceCents: p.priceCents));
+            priceCents: p.priceCents,
+          ),
+        );
       }
       for (final t in d.tiers) {
         if (t.minQty <= 1 || t.unitPriceCents <= 0) continue;
-        await into(priceTiers).insert(PriceTiersCompanion.insert(
+        await into(priceTiers).insert(
+          PriceTiersCompanion.insert(
             id: newId(),
             productId: id,
             minQty: t.minQty,
-            unitPriceCents: t.unitPriceCents));
+            unitPriceCents: t.unitPriceCents,
+          ),
+        );
+      }
+
+      final after = (await productById(id))!;
+      if (before == null) {
+        await writeAudit(
+          action: AuditAction.productCreated,
+          entityType: 'product',
+          entityId: id,
+          entityName: name,
+          after: after.toJson(),
+        );
+      } else {
+        await writeAudit(
+          action: before.priceCents != after.priceCents
+              ? AuditAction.priceChanged
+              : AuditAction.productUpdated,
+          entityType: 'product',
+          entityId: id,
+          entityName: name,
+          before: before.toJson(),
+          after: after.toJson(),
+        );
       }
     });
     return id;
@@ -421,15 +635,30 @@ class AppDatabase extends _$AppDatabase {
 
   /// Envía el producto a la papelera (borrado lógico).
   Future<void> deleteProduct(String id) async {
-    final now = DateTime.now();
-    await (update(products)..where((p) => p.id.equals(id))).write(
-        ProductsCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+    await transaction(() async {
+      final before = await productById(id);
+      final now = DateTime.now();
+      await (update(products)..where((p) => p.id.equals(id))).write(
+        ProductsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
+      if (before != null) {
+        await writeAudit(
+          action: AuditAction.productDeleted,
+          entityType: 'product',
+          entityId: id,
+          entityName: before.name,
+          before: before.toJson(),
+          after: (await productById(id))!.toJson(),
+        );
+      }
+    });
   }
 
   // ───────────────────── Huellas para reconocer por foto ─────────────────────
 
   /// Fotos de productos activos que todavía no tienen huella calculada.
-  Future<List<({String productId, String photoPath})>> photosWithoutFingerprint() async {
+  Future<List<({String productId, String photoPath})>>
+  photosWithoutFingerprint() async {
     final rows = await customSelect(
       'SELECT ph.product_id AS pid, ph.local_path AS path '
       'FROM product_photos ph '
@@ -450,27 +679,36 @@ class AppDatabase extends _$AppDatabase {
     String? photoPath,
     required String histogram,
     required String ocrText,
-  }) =>
-      into(photoFingerprints).insert(PhotoFingerprintsCompanion.insert(
-        id: newId(),
-        productId: productId,
-        photoPath: Value(photoPath),
-        histogram: histogram,
-        ocrText: Value(ocrText),
-      ));
+  }) => into(photoFingerprints).insert(
+    PhotoFingerprintsCompanion.insert(
+      id: newId(),
+      productId: productId,
+      photoPath: Value(photoPath),
+      histogram: histogram,
+      ocrText: Value(ocrText),
+    ),
+  );
 
   /// Huellas de productos activos (las de fotos borradas se ignoran,
   /// salvo las "aprendidas", que no tienen foto).
   Future<List<PhotoFingerprint>> activeFingerprints() async {
-    final q = select(photoFingerprints).join([
-      innerJoin(products, products.id.equalsExp(photoFingerprints.productId)),
-    ])
-      ..where(products.deletedAt.isNull() &
-          (photoFingerprints.photoPath.isNull() |
-              existsQuery(select(productPhotos)
-                ..where((ph) =>
-                    ph.localPath.equalsExp(photoFingerprints.photoPath) &
-                    ph.deletedAt.isNull()))));
+    final q =
+        select(photoFingerprints).join([
+          innerJoin(
+            products,
+            products.id.equalsExp(photoFingerprints.productId),
+          ),
+        ])..where(
+          products.deletedAt.isNull() &
+              (photoFingerprints.photoPath.isNull() |
+                  existsQuery(
+                    select(productPhotos)..where(
+                      (ph) =>
+                          ph.localPath.equalsExp(photoFingerprints.photoPath) &
+                          ph.deletedAt.isNull(),
+                    ),
+                  )),
+        );
     return (await q.get()).map((r) => r.readTable(photoFingerprints)).toList();
   }
 

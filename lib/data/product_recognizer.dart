@@ -118,8 +118,10 @@ class ProductRecognizer {
 
   /// Calcula las huellas de las fotos de productos que aún no la tienen.
   /// [onProgress] recibe (hechas, total).
-  static Future<void> ensureFingerprints(AppDatabase db,
-      {void Function(int done, int total)? onProgress}) async {
+  static Future<void> ensureFingerprints(
+    AppDatabase db, {
+    void Function(int done, int total)? onProgress,
+  }) async {
     final pending = await db.photosWithoutFingerprint();
     for (var i = 0; i < pending.length; i++) {
       onProgress?.call(i, pending.length);
@@ -152,8 +154,11 @@ class ProductRecognizer {
   // ───────────────────────── Comparar ─────────────────────────
 
   /// Productos más parecidos a la foto [query], de mayor a menor.
-  static Future<List<Candidate>> rank(AppDatabase db, Fingerprint query,
-      {int limit = 5}) async {
+  static Future<List<Candidate>> rank(
+    AppDatabase db,
+    Fingerprint query, {
+    int limit = 5,
+  }) async {
     final items = await db.allProductItems();
     if (items.isEmpty) return [];
     final prints = await db.activeFingerprints();
@@ -186,8 +191,13 @@ class ProductRecognizer {
       // Color: la foto guardada más parecida.
       var best = 0.0;
       for (final f in fps) {
-        best = math.max(best,
-            _intersection(query.histogram, Fingerprint.parseHistogram(f.histogram)));
+        best = math.max(
+          best,
+          _intersection(
+            query.histogram,
+            Fingerprint.parseHistogram(f.histogram),
+          ),
+        );
       }
       colorScores[id] = best;
     }
@@ -202,19 +212,24 @@ class ProductRecognizer {
     return scored.take(limit).toList();
   }
 
-  static Set<String> _tokens(String text) => normalize(text)
-      .split(RegExp(r'[^a-z0-9]+'))
-      .where((w) => w.length >= 3)
-      .toSet();
+  static Set<String> _tokens(String text) =>
+      normalize(text)
+          .split(RegExp(r'[^a-z0-9]+'))
+          .where((w) => w.length >= 3)
+          .toSet();
 
   /// 0–1: cuánto texto del envase coincide. Coincidencias largas pesan más.
   static double _textScore(Set<String> query, Set<String> product) {
     if (query.isEmpty || product.isEmpty) return 0;
     var weight = 0;
     for (final q in query) {
-      final hit = product.any((p) =>
-          p == q ||
-          (q.length >= 4 && p.length >= 4 && (p.startsWith(q) || q.startsWith(p))));
+      final hit = product.any(
+        (p) =>
+            p == q ||
+            (q.length >= 4 &&
+                p.length >= 4 &&
+                (p.startsWith(q) || q.startsWith(p))),
+      );
       if (hit) weight += math.min(q.length, 6);
     }
     return math.min(1.0, weight / 8);

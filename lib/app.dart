@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/theme.dart';
+import 'ui/audit_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/identify_screen.dart';
 import 'ui/product_detail_screen.dart';
@@ -9,6 +10,7 @@ import 'ui/product_form_screen.dart';
 import 'ui/scanner_screen.dart';
 import 'ui/search_screen.dart';
 import 'ui/section_screen.dart';
+import 'ui/trash_screen.dart';
 
 final router = GoRouter(
   routes: [
@@ -24,6 +26,8 @@ final router = GoRouter(
           ScannerScreen(pickOnly: s.uri.queryParameters['mode'] == 'pick'),
     ),
     GoRoute(path: '/identify', builder: (_, _) => const IdentifyScreen()),
+    GoRoute(path: '/audit', builder: (_, _) => const AuditScreen()),
+    GoRoute(path: '/trash', builder: (_, _) => const TrashScreen()),
     GoRoute(
       path: '/section/:id',
       builder: (_, s) => SectionScreen(sectionId: s.pathParameters['id']!),
@@ -38,7 +42,8 @@ final router = GoRouter(
     ),
     GoRoute(
       path: '/product/:id',
-      builder: (_, s) => ProductDetailScreen(productId: s.pathParameters['id']!),
+      builder: (_, s) =>
+          ProductDetailScreen(productId: s.pathParameters['id']!),
     ),
     GoRoute(
       path: '/product/:id/edit',
@@ -65,12 +70,7 @@ class App extends StatelessWidget {
       // botones flotantes y hojas inferiores.
       builder: (context, child) => ColoredBox(
         color: Theme.of(context).colorScheme.surface,
-        child: SafeArea(
-          top: false,
-          left: false,
-          right: false,
-          child: child!,
-        ),
+        child: SafeArea(top: false, left: false, right: false, child: child!),
       ),
     );
   }

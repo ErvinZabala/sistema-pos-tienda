@@ -42,8 +42,10 @@ class SectionScreen extends ConsumerWidget {
         data: (items) => items.isEmpty
             ? const EmptyState(
                 icon: Icons.inventory_2_outlined,
-                message: 'Esta sección no tiene productos.\n'
-                    'Agregue uno con el botón de abajo.')
+                message:
+                    'Esta sección no tiene productos.\n'
+                    'Agregue uno con el botón de abajo.',
+              )
             : ListView.separated(
                 padding: const EdgeInsets.only(bottom: 96),
                 itemCount: items.length,

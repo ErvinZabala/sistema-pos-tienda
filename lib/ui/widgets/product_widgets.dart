@@ -18,11 +18,17 @@ class PhotoThumb extends StatelessWidget {
       width: size,
       height: size,
       color: scheme.surfaceContainerHighest,
-      child: Icon(Icons.inventory_2_outlined,
-          size: size * 0.5, color: scheme.onSurfaceVariant),
+      child: Icon(
+        Icons.inventory_2_outlined,
+        size: size * 0.5,
+        color: scheme.onSurfaceVariant,
+      ),
     );
     if (relativePath == null) {
-      return ClipRRect(borderRadius: BorderRadius.circular(8), child: placeholder);
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: placeholder,
+      );
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
@@ -72,7 +78,9 @@ class ProductTile extends StatelessWidget {
         formatBs(p.priceCents) + (p.saleUnit == SaleUnit.kg ? '\n/kg' : ''),
         textAlign: TextAlign.right,
         style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
+          fontWeight: FontWeight.bold,
+          color: theme.colorScheme.primary,
+        ),
       ),
       onTap: () => context.push('/product/${p.id}'),
     );
@@ -91,13 +99,18 @@ class EmptyState extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 64, color: color),
-          const SizedBox(height: 12),
-          Text(message,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 64, color: color),
+            const SizedBox(height: 12),
+            Text(
+              message,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: color)),
-        ]),
+              style: TextStyle(fontSize: 16, color: color),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -134,8 +147,10 @@ void showSnack(BuildContext context, String message, {bool error = false}) {
   final scheme = Theme.of(context).colorScheme;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(message),
-      backgroundColor: error ? scheme.error : null,
-    ));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? scheme.error : null,
+      ),
+    );
 }

@@ -15,7 +15,8 @@ int? parseBsToCents(String input) {
 }
 
 /// 850 → "8,50" (para rellenar campos de texto).
-String centsToInput(int cents) => (cents / 100).toStringAsFixed(2).replaceAll('.', ',');
+String centsToInput(int cents) =>
+    (cents / 100).toStringAsFixed(2).replaceAll('.', ',');
 
 /// Cantidades: 30.0 → "30", 0.5 → "0,5"
 String formatQty(double qty) {

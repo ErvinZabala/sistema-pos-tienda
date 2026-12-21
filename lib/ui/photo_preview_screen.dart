@@ -17,10 +17,12 @@ class PhotoPreviewScreen extends StatefulWidget {
   final String originalPath;
 
   static Future<String?> open(BuildContext context, String originalPath) =>
-      Navigator.of(context).push<String>(MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => PhotoPreviewScreen(originalPath: originalPath),
-      ));
+      Navigator.of(context).push<String>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => PhotoPreviewScreen(originalPath: originalPath),
+        ),
+      );
 
   @override
   State<PhotoPreviewScreen> createState() => _PhotoPreviewScreenState();
@@ -80,7 +82,8 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
 
   void _use() {
     _decided = true;
-    final useProcessed = _choice == _Choice.noBackground && _processedPath != null;
+    final useProcessed =
+        _choice == _Choice.noBackground && _processedPath != null;
     _deleteQuietly(useProcessed ? widget.originalPath : _processedPath);
     Navigator.pop(context, useProcessed ? _processedPath : widget.originalPath);
   }
@@ -99,8 +102,9 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final showingProcessed = _choice == _Choice.noBackground;
-    final String? shownPath =
-        showingProcessed ? _processedPath : widget.originalPath;
+    final String? shownPath = showingProcessed
+        ? _processedPath
+        : widget.originalPath;
     final canUse = !(showingProcessed && _processedPath == null);
 
     return Scaffold(
@@ -123,26 +127,39 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                       gaplessPlayback: true,
                     )
                   : Center(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const CircularProgressIndicator(),
-                        const SizedBox(height: 16),
-                        Text('Quitando fondo…', style: theme.textTheme.titleMedium),
-                      ]),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Quitando fondo…',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ],
+                      ),
                     ),
             ),
           ),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(children: [
-                Icon(Icons.info_outline, color: theme.colorScheme.error),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(_error!,
-                      style: TextStyle(color: theme.colorScheme.error)),
-                ),
-                TextButton(onPressed: _process, child: const Text('Reintentar')),
-              ]),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, color: theme.colorScheme.error),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _error!,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _process,
+                    child: const Text('Reintentar'),
+                  ),
+                ],
+              ),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -161,7 +178,8 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                     icon: _processing
                         ? const SizedBox.square(
                             dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2))
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : const Icon(Icons.content_cut),
                     label: const Text('Sin fondo'),
                   ),
@@ -175,24 +193,28 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Row(children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancelar'),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cancelar'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton.icon(
-                    onPressed: canUse ? _use : null,
-                    icon: const Icon(Icons.check),
-                    label: const Text('Usar esta foto'),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: FilledButton.icon(
+                      onPressed: canUse ? _use : null,
+                      icon: const Icon(Icons.check),
+                      label: const Text('Usar esta foto'),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
             ),
           ),
         ],

@@ -68,36 +68,43 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       showDragHandle: true,
       builder: (c) => Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.help_outline, size: 48),
-          const SizedBox(height: 8),
-          Text('Producto no registrado',
-              style: Theme.of(c).textTheme.titleLarge),
-          const SizedBox(height: 4),
-          Text('Código: $code'),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: () => Navigator.pop(c, true),
-              icon: const Icon(Icons.add),
-              label: const Text('Registrar producto nuevo'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.help_outline, size: 48),
+            const SizedBox(height: 8),
+            Text(
+              'Producto no registrado',
+              style: Theme.of(c).textTheme.titleLarge,
             ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Escanear otro'),
+            const SizedBox(height: 4),
+            Text('Código: $code'),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => Navigator.pop(c, true),
+                icon: const Icon(Icons.add),
+                label: const Text('Registrar producto nuevo'),
+              ),
             ),
-          ),
-        ]),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: const Text('Escanear otro'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
     if (!mounted) return;
     if (register == true) {
-      context.pushReplacement('/product/new?barcode=${Uri.encodeComponent(code)}');
+      context.pushReplacement(
+        '/product/new?barcode=${Uri.encodeComponent(code)}',
+      );
     } else {
       _handling = false;
       await _controller.start();
@@ -118,10 +125,14 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
           onSubmitted: (v) => Navigator.pop(c, v.trim()),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancelar')),
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Cancelar'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, ctrl.text.trim()),
-              child: const Text('Aceptar')),
+            onPressed: () => Navigator.pop(c, ctrl.text.trim()),
+            child: const Text('Aceptar'),
+          ),
         ],
       ),
     );
@@ -130,24 +141,24 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   }
 
   Widget _buildScanner() => MobileScanner(
-        controller: _controller,
-        onDetect: _onDetect,
-        fit: BoxFit.cover,
-        placeholderBuilder: (_) => const ColoredBox(color: Colors.black),
-        errorBuilder: (context, error) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              error.errorCode == MobileScannerErrorCode.permissionDenied
-                  ? 'Sin permiso para usar la cámara.\n'
-                      'Actívelo en Ajustes → Aplicaciones.'
-                  : 'No se pudo abrir la cámara.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 16),
-            ),
-          ),
+    controller: _controller,
+    onDetect: _onDetect,
+    fit: BoxFit.cover,
+    placeholderBuilder: (_) => const ColoredBox(color: Colors.black),
+    errorBuilder: (context, error) => Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          error.errorCode == MobileScannerErrorCode.permissionDenied
+              ? 'Sin permiso para usar la cámara.\n'
+                    'Actívelo en Ajustes → Aplicaciones.'
+              : 'No se pudo abrir la cámara.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Colors.white, fontSize: 16),
         ),
-      );
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -180,7 +191,8 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
             child: ValueListenableBuilder<MobileScannerState>(
               valueListenable: _controller,
               builder: (context, state, child) {
-                final ready = state.error != null ||
+                final ready =
+                    state.error != null ||
                     (state.isRunning && state.size != Size.zero);
                 return AnimatedOpacity(
                   opacity: ready ? 1 : 0,

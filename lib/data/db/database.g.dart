@@ -3272,6 +3272,774 @@ class PhotoFingerprintsCompanion extends UpdateCompanion<PhotoFingerprint> {
   }
 }
 
+class $AuditEntriesTable extends AuditEntries
+    with TableInfo<$AuditEntriesTable, AuditEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AuditEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _actorIdMeta = const VerificationMeta(
+    'actorId',
+  );
+  @override
+  late final GeneratedColumn<String> actorId = GeneratedColumn<String>(
+    'actor_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actorNameMeta = const VerificationMeta(
+    'actorName',
+  );
+  @override
+  late final GeneratedColumn<String> actorName = GeneratedColumn<String>(
+    'actor_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actorRoleMeta = const VerificationMeta(
+    'actorRole',
+  );
+  @override
+  late final GeneratedColumn<String> actorRole = GeneratedColumn<String>(
+    'actor_role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<AuditAction, String> action =
+      GeneratedColumn<String>(
+        'action',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<AuditAction>($AuditEntriesTable.$converteraction);
+  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
+    'entityType',
+  );
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+    'entity_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetNameMeta = const VerificationMeta(
+    'targetName',
+  );
+  @override
+  late final GeneratedColumn<String> targetName = GeneratedColumn<String>(
+    'entity_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _beforeJsonMeta = const VerificationMeta(
+    'beforeJson',
+  );
+  @override
+  late final GeneratedColumn<String> beforeJson = GeneratedColumn<String>(
+    'before_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _afterJsonMeta = const VerificationMeta(
+    'afterJson',
+  );
+  @override
+  late final GeneratedColumn<String> afterJson = GeneratedColumn<String>(
+    'after_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _revertedByMeta = const VerificationMeta(
+    'revertedBy',
+  );
+  @override
+  late final GeneratedColumn<String> revertedBy = GeneratedColumn<String>(
+    'reverted_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _revertsIdMeta = const VerificationMeta(
+    'revertsId',
+  );
+  @override
+  late final GeneratedColumn<String> revertsId = GeneratedColumn<String>(
+    'reverts_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    at,
+    actorId,
+    actorName,
+    actorRole,
+    action,
+    entityType,
+    entityId,
+    targetName,
+    beforeJson,
+    afterJson,
+    revertedBy,
+    revertsId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audit_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AuditEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    }
+    if (data.containsKey('actor_id')) {
+      context.handle(
+        _actorIdMeta,
+        actorId.isAcceptableOrUnknown(data['actor_id']!, _actorIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actorIdMeta);
+    }
+    if (data.containsKey('actor_name')) {
+      context.handle(
+        _actorNameMeta,
+        actorName.isAcceptableOrUnknown(data['actor_name']!, _actorNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actorNameMeta);
+    }
+    if (data.containsKey('actor_role')) {
+      context.handle(
+        _actorRoleMeta,
+        actorRole.isAcceptableOrUnknown(data['actor_role']!, _actorRoleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actorRoleMeta);
+    }
+    if (data.containsKey('entity_type')) {
+      context.handle(
+        _entityTypeMeta,
+        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTypeMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('entity_name')) {
+      context.handle(
+        _targetNameMeta,
+        targetName.isAcceptableOrUnknown(data['entity_name']!, _targetNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetNameMeta);
+    }
+    if (data.containsKey('before_json')) {
+      context.handle(
+        _beforeJsonMeta,
+        beforeJson.isAcceptableOrUnknown(data['before_json']!, _beforeJsonMeta),
+      );
+    }
+    if (data.containsKey('after_json')) {
+      context.handle(
+        _afterJsonMeta,
+        afterJson.isAcceptableOrUnknown(data['after_json']!, _afterJsonMeta),
+      );
+    }
+    if (data.containsKey('reverted_by')) {
+      context.handle(
+        _revertedByMeta,
+        revertedBy.isAcceptableOrUnknown(data['reverted_by']!, _revertedByMeta),
+      );
+    }
+    if (data.containsKey('reverts_id')) {
+      context.handle(
+        _revertsIdMeta,
+        revertsId.isAcceptableOrUnknown(data['reverts_id']!, _revertsIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AuditEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AuditEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}at'],
+      )!,
+      actorId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_id'],
+      )!,
+      actorName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_name'],
+      )!,
+      actorRole: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_role'],
+      )!,
+      action: $AuditEntriesTable.$converteraction.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}action'],
+        )!,
+      ),
+      entityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_type'],
+      )!,
+      entityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_id'],
+      )!,
+      targetName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_name'],
+      )!,
+      beforeJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}before_json'],
+      ),
+      afterJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}after_json'],
+      ),
+      revertedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reverted_by'],
+      ),
+      revertsId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reverts_id'],
+      ),
+    );
+  }
+
+  @override
+  $AuditEntriesTable createAlias(String alias) {
+    return $AuditEntriesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<AuditAction, String, String> $converteraction =
+      const EnumNameConverter<AuditAction>(AuditAction.values);
+}
+
+class AuditEntry extends DataClass implements Insertable<AuditEntry> {
+  final String id;
+  final DateTime at;
+  final String actorId;
+  final String actorName;
+  final String actorRole;
+  final AuditAction action;
+
+  /// 'product' o 'section'.
+  final String entityType;
+  final String entityId;
+  final String targetName;
+  final String? beforeJson;
+  final String? afterJson;
+
+  /// Si este movimiento fue revertido: id del movimiento que lo revirtió.
+  final String? revertedBy;
+
+  /// Si este movimiento ES una reversión: id del movimiento revertido.
+  final String? revertsId;
+  const AuditEntry({
+    required this.id,
+    required this.at,
+    required this.actorId,
+    required this.actorName,
+    required this.actorRole,
+    required this.action,
+    required this.entityType,
+    required this.entityId,
+    required this.targetName,
+    this.beforeJson,
+    this.afterJson,
+    this.revertedBy,
+    this.revertsId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['at'] = Variable<DateTime>(at);
+    map['actor_id'] = Variable<String>(actorId);
+    map['actor_name'] = Variable<String>(actorName);
+    map['actor_role'] = Variable<String>(actorRole);
+    {
+      map['action'] = Variable<String>(
+        $AuditEntriesTable.$converteraction.toSql(action),
+      );
+    }
+    map['entity_type'] = Variable<String>(entityType);
+    map['entity_id'] = Variable<String>(entityId);
+    map['entity_name'] = Variable<String>(targetName);
+    if (!nullToAbsent || beforeJson != null) {
+      map['before_json'] = Variable<String>(beforeJson);
+    }
+    if (!nullToAbsent || afterJson != null) {
+      map['after_json'] = Variable<String>(afterJson);
+    }
+    if (!nullToAbsent || revertedBy != null) {
+      map['reverted_by'] = Variable<String>(revertedBy);
+    }
+    if (!nullToAbsent || revertsId != null) {
+      map['reverts_id'] = Variable<String>(revertsId);
+    }
+    return map;
+  }
+
+  AuditEntriesCompanion toCompanion(bool nullToAbsent) {
+    return AuditEntriesCompanion(
+      id: Value(id),
+      at: Value(at),
+      actorId: Value(actorId),
+      actorName: Value(actorName),
+      actorRole: Value(actorRole),
+      action: Value(action),
+      entityType: Value(entityType),
+      entityId: Value(entityId),
+      targetName: Value(targetName),
+      beforeJson: beforeJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(beforeJson),
+      afterJson: afterJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(afterJson),
+      revertedBy: revertedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(revertedBy),
+      revertsId: revertsId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(revertsId),
+    );
+  }
+
+  factory AuditEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AuditEntry(
+      id: serializer.fromJson<String>(json['id']),
+      at: serializer.fromJson<DateTime>(json['at']),
+      actorId: serializer.fromJson<String>(json['actorId']),
+      actorName: serializer.fromJson<String>(json['actorName']),
+      actorRole: serializer.fromJson<String>(json['actorRole']),
+      action: $AuditEntriesTable.$converteraction.fromJson(
+        serializer.fromJson<String>(json['action']),
+      ),
+      entityType: serializer.fromJson<String>(json['entityType']),
+      entityId: serializer.fromJson<String>(json['entityId']),
+      targetName: serializer.fromJson<String>(json['targetName']),
+      beforeJson: serializer.fromJson<String?>(json['beforeJson']),
+      afterJson: serializer.fromJson<String?>(json['afterJson']),
+      revertedBy: serializer.fromJson<String?>(json['revertedBy']),
+      revertsId: serializer.fromJson<String?>(json['revertsId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'at': serializer.toJson<DateTime>(at),
+      'actorId': serializer.toJson<String>(actorId),
+      'actorName': serializer.toJson<String>(actorName),
+      'actorRole': serializer.toJson<String>(actorRole),
+      'action': serializer.toJson<String>(
+        $AuditEntriesTable.$converteraction.toJson(action),
+      ),
+      'entityType': serializer.toJson<String>(entityType),
+      'entityId': serializer.toJson<String>(entityId),
+      'targetName': serializer.toJson<String>(targetName),
+      'beforeJson': serializer.toJson<String?>(beforeJson),
+      'afterJson': serializer.toJson<String?>(afterJson),
+      'revertedBy': serializer.toJson<String?>(revertedBy),
+      'revertsId': serializer.toJson<String?>(revertsId),
+    };
+  }
+
+  AuditEntry copyWith({
+    String? id,
+    DateTime? at,
+    String? actorId,
+    String? actorName,
+    String? actorRole,
+    AuditAction? action,
+    String? entityType,
+    String? entityId,
+    String? targetName,
+    Value<String?> beforeJson = const Value.absent(),
+    Value<String?> afterJson = const Value.absent(),
+    Value<String?> revertedBy = const Value.absent(),
+    Value<String?> revertsId = const Value.absent(),
+  }) => AuditEntry(
+    id: id ?? this.id,
+    at: at ?? this.at,
+    actorId: actorId ?? this.actorId,
+    actorName: actorName ?? this.actorName,
+    actorRole: actorRole ?? this.actorRole,
+    action: action ?? this.action,
+    entityType: entityType ?? this.entityType,
+    entityId: entityId ?? this.entityId,
+    targetName: targetName ?? this.targetName,
+    beforeJson: beforeJson.present ? beforeJson.value : this.beforeJson,
+    afterJson: afterJson.present ? afterJson.value : this.afterJson,
+    revertedBy: revertedBy.present ? revertedBy.value : this.revertedBy,
+    revertsId: revertsId.present ? revertsId.value : this.revertsId,
+  );
+  AuditEntry copyWithCompanion(AuditEntriesCompanion data) {
+    return AuditEntry(
+      id: data.id.present ? data.id.value : this.id,
+      at: data.at.present ? data.at.value : this.at,
+      actorId: data.actorId.present ? data.actorId.value : this.actorId,
+      actorName: data.actorName.present ? data.actorName.value : this.actorName,
+      actorRole: data.actorRole.present ? data.actorRole.value : this.actorRole,
+      action: data.action.present ? data.action.value : this.action,
+      entityType: data.entityType.present
+          ? data.entityType.value
+          : this.entityType,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      targetName: data.targetName.present
+          ? data.targetName.value
+          : this.targetName,
+      beforeJson: data.beforeJson.present
+          ? data.beforeJson.value
+          : this.beforeJson,
+      afterJson: data.afterJson.present ? data.afterJson.value : this.afterJson,
+      revertedBy: data.revertedBy.present
+          ? data.revertedBy.value
+          : this.revertedBy,
+      revertsId: data.revertsId.present ? data.revertsId.value : this.revertsId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AuditEntry(')
+          ..write('id: $id, ')
+          ..write('at: $at, ')
+          ..write('actorId: $actorId, ')
+          ..write('actorName: $actorName, ')
+          ..write('actorRole: $actorRole, ')
+          ..write('action: $action, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('targetName: $targetName, ')
+          ..write('beforeJson: $beforeJson, ')
+          ..write('afterJson: $afterJson, ')
+          ..write('revertedBy: $revertedBy, ')
+          ..write('revertsId: $revertsId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    at,
+    actorId,
+    actorName,
+    actorRole,
+    action,
+    entityType,
+    entityId,
+    targetName,
+    beforeJson,
+    afterJson,
+    revertedBy,
+    revertsId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AuditEntry &&
+          other.id == this.id &&
+          other.at == this.at &&
+          other.actorId == this.actorId &&
+          other.actorName == this.actorName &&
+          other.actorRole == this.actorRole &&
+          other.action == this.action &&
+          other.entityType == this.entityType &&
+          other.entityId == this.entityId &&
+          other.targetName == this.targetName &&
+          other.beforeJson == this.beforeJson &&
+          other.afterJson == this.afterJson &&
+          other.revertedBy == this.revertedBy &&
+          other.revertsId == this.revertsId);
+}
+
+class AuditEntriesCompanion extends UpdateCompanion<AuditEntry> {
+  final Value<String> id;
+  final Value<DateTime> at;
+  final Value<String> actorId;
+  final Value<String> actorName;
+  final Value<String> actorRole;
+  final Value<AuditAction> action;
+  final Value<String> entityType;
+  final Value<String> entityId;
+  final Value<String> targetName;
+  final Value<String?> beforeJson;
+  final Value<String?> afterJson;
+  final Value<String?> revertedBy;
+  final Value<String?> revertsId;
+  final Value<int> rowid;
+  const AuditEntriesCompanion({
+    this.id = const Value.absent(),
+    this.at = const Value.absent(),
+    this.actorId = const Value.absent(),
+    this.actorName = const Value.absent(),
+    this.actorRole = const Value.absent(),
+    this.action = const Value.absent(),
+    this.entityType = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.targetName = const Value.absent(),
+    this.beforeJson = const Value.absent(),
+    this.afterJson = const Value.absent(),
+    this.revertedBy = const Value.absent(),
+    this.revertsId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AuditEntriesCompanion.insert({
+    required String id,
+    this.at = const Value.absent(),
+    required String actorId,
+    required String actorName,
+    required String actorRole,
+    required AuditAction action,
+    required String entityType,
+    required String entityId,
+    required String targetName,
+    this.beforeJson = const Value.absent(),
+    this.afterJson = const Value.absent(),
+    this.revertedBy = const Value.absent(),
+    this.revertsId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       actorId = Value(actorId),
+       actorName = Value(actorName),
+       actorRole = Value(actorRole),
+       action = Value(action),
+       entityType = Value(entityType),
+       entityId = Value(entityId),
+       targetName = Value(targetName);
+  static Insertable<AuditEntry> custom({
+    Expression<String>? id,
+    Expression<DateTime>? at,
+    Expression<String>? actorId,
+    Expression<String>? actorName,
+    Expression<String>? actorRole,
+    Expression<String>? action,
+    Expression<String>? entityType,
+    Expression<String>? entityId,
+    Expression<String>? targetName,
+    Expression<String>? beforeJson,
+    Expression<String>? afterJson,
+    Expression<String>? revertedBy,
+    Expression<String>? revertsId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (at != null) 'at': at,
+      if (actorId != null) 'actor_id': actorId,
+      if (actorName != null) 'actor_name': actorName,
+      if (actorRole != null) 'actor_role': actorRole,
+      if (action != null) 'action': action,
+      if (entityType != null) 'entity_type': entityType,
+      if (entityId != null) 'entity_id': entityId,
+      if (targetName != null) 'entity_name': targetName,
+      if (beforeJson != null) 'before_json': beforeJson,
+      if (afterJson != null) 'after_json': afterJson,
+      if (revertedBy != null) 'reverted_by': revertedBy,
+      if (revertsId != null) 'reverts_id': revertsId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AuditEntriesCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? at,
+    Value<String>? actorId,
+    Value<String>? actorName,
+    Value<String>? actorRole,
+    Value<AuditAction>? action,
+    Value<String>? entityType,
+    Value<String>? entityId,
+    Value<String>? targetName,
+    Value<String?>? beforeJson,
+    Value<String?>? afterJson,
+    Value<String?>? revertedBy,
+    Value<String?>? revertsId,
+    Value<int>? rowid,
+  }) {
+    return AuditEntriesCompanion(
+      id: id ?? this.id,
+      at: at ?? this.at,
+      actorId: actorId ?? this.actorId,
+      actorName: actorName ?? this.actorName,
+      actorRole: actorRole ?? this.actorRole,
+      action: action ?? this.action,
+      entityType: entityType ?? this.entityType,
+      entityId: entityId ?? this.entityId,
+      targetName: targetName ?? this.targetName,
+      beforeJson: beforeJson ?? this.beforeJson,
+      afterJson: afterJson ?? this.afterJson,
+      revertedBy: revertedBy ?? this.revertedBy,
+      revertsId: revertsId ?? this.revertsId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (actorId.present) {
+      map['actor_id'] = Variable<String>(actorId.value);
+    }
+    if (actorName.present) {
+      map['actor_name'] = Variable<String>(actorName.value);
+    }
+    if (actorRole.present) {
+      map['actor_role'] = Variable<String>(actorRole.value);
+    }
+    if (action.present) {
+      map['action'] = Variable<String>(
+        $AuditEntriesTable.$converteraction.toSql(action.value),
+      );
+    }
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (targetName.present) {
+      map['entity_name'] = Variable<String>(targetName.value);
+    }
+    if (beforeJson.present) {
+      map['before_json'] = Variable<String>(beforeJson.value);
+    }
+    if (afterJson.present) {
+      map['after_json'] = Variable<String>(afterJson.value);
+    }
+    if (revertedBy.present) {
+      map['reverted_by'] = Variable<String>(revertedBy.value);
+    }
+    if (revertsId.present) {
+      map['reverts_id'] = Variable<String>(revertsId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AuditEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('at: $at, ')
+          ..write('actorId: $actorId, ')
+          ..write('actorName: $actorName, ')
+          ..write('actorRole: $actorRole, ')
+          ..write('action: $action, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('targetName: $targetName, ')
+          ..write('beforeJson: $beforeJson, ')
+          ..write('afterJson: $afterJson, ')
+          ..write('revertedBy: $revertedBy, ')
+          ..write('revertsId: $revertsId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3284,6 +4052,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PriceTiersTable priceTiers = $PriceTiersTable(this);
   late final $PhotoFingerprintsTable photoFingerprints =
       $PhotoFingerprintsTable(this);
+  late final $AuditEntriesTable auditEntries = $AuditEntriesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3295,6 +4064,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     productPackages,
     priceTiers,
     photoFingerprints,
+    auditEntries,
   ];
 }
 
@@ -6005,6 +6775,376 @@ typedef $$PhotoFingerprintsTableProcessedTableManager =
       PhotoFingerprint,
       PrefetchHooks Function({bool productId})
     >;
+typedef $$AuditEntriesTableCreateCompanionBuilder =
+    AuditEntriesCompanion Function({
+      required String id,
+      Value<DateTime> at,
+      required String actorId,
+      required String actorName,
+      required String actorRole,
+      required AuditAction action,
+      required String entityType,
+      required String entityId,
+      required String targetName,
+      Value<String?> beforeJson,
+      Value<String?> afterJson,
+      Value<String?> revertedBy,
+      Value<String?> revertsId,
+      Value<int> rowid,
+    });
+typedef $$AuditEntriesTableUpdateCompanionBuilder =
+    AuditEntriesCompanion Function({
+      Value<String> id,
+      Value<DateTime> at,
+      Value<String> actorId,
+      Value<String> actorName,
+      Value<String> actorRole,
+      Value<AuditAction> action,
+      Value<String> entityType,
+      Value<String> entityId,
+      Value<String> targetName,
+      Value<String?> beforeJson,
+      Value<String?> afterJson,
+      Value<String?> revertedBy,
+      Value<String?> revertsId,
+      Value<int> rowid,
+    });
+
+class $$AuditEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $AuditEntriesTable> {
+  $$AuditEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorId => $composableBuilder(
+    column: $table.actorId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorName => $composableBuilder(
+    column: $table.actorName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorRole => $composableBuilder(
+    column: $table.actorRole,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<AuditAction, AuditAction, String> get action =>
+      $composableBuilder(
+        column: $table.action,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetName => $composableBuilder(
+    column: $table.targetName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get beforeJson => $composableBuilder(
+    column: $table.beforeJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get afterJson => $composableBuilder(
+    column: $table.afterJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get revertedBy => $composableBuilder(
+    column: $table.revertedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get revertsId => $composableBuilder(
+    column: $table.revertsId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AuditEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AuditEntriesTable> {
+  $$AuditEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorId => $composableBuilder(
+    column: $table.actorId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorName => $composableBuilder(
+    column: $table.actorName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorRole => $composableBuilder(
+    column: $table.actorRole,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetName => $composableBuilder(
+    column: $table.targetName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get beforeJson => $composableBuilder(
+    column: $table.beforeJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get afterJson => $composableBuilder(
+    column: $table.afterJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get revertedBy => $composableBuilder(
+    column: $table.revertedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get revertsId => $composableBuilder(
+    column: $table.revertsId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AuditEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AuditEntriesTable> {
+  $$AuditEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get actorId =>
+      $composableBuilder(column: $table.actorId, builder: (column) => column);
+
+  GeneratedColumn<String> get actorName =>
+      $composableBuilder(column: $table.actorName, builder: (column) => column);
+
+  GeneratedColumn<String> get actorRole =>
+      $composableBuilder(column: $table.actorRole, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<AuditAction, String> get action =>
+      $composableBuilder(column: $table.action, builder: (column) => column);
+
+  GeneratedColumn<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get targetName => $composableBuilder(
+    column: $table.targetName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get beforeJson => $composableBuilder(
+    column: $table.beforeJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get afterJson =>
+      $composableBuilder(column: $table.afterJson, builder: (column) => column);
+
+  GeneratedColumn<String> get revertedBy => $composableBuilder(
+    column: $table.revertedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get revertsId =>
+      $composableBuilder(column: $table.revertsId, builder: (column) => column);
+}
+
+class $$AuditEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AuditEntriesTable,
+          AuditEntry,
+          $$AuditEntriesTableFilterComposer,
+          $$AuditEntriesTableOrderingComposer,
+          $$AuditEntriesTableAnnotationComposer,
+          $$AuditEntriesTableCreateCompanionBuilder,
+          $$AuditEntriesTableUpdateCompanionBuilder,
+          (
+            AuditEntry,
+            BaseReferences<_$AppDatabase, $AuditEntriesTable, AuditEntry>,
+          ),
+          AuditEntry,
+          PrefetchHooks Function()
+        > {
+  $$AuditEntriesTableTableManager(_$AppDatabase db, $AuditEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AuditEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AuditEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AuditEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> at = const Value.absent(),
+                Value<String> actorId = const Value.absent(),
+                Value<String> actorName = const Value.absent(),
+                Value<String> actorRole = const Value.absent(),
+                Value<AuditAction> action = const Value.absent(),
+                Value<String> entityType = const Value.absent(),
+                Value<String> entityId = const Value.absent(),
+                Value<String> targetName = const Value.absent(),
+                Value<String?> beforeJson = const Value.absent(),
+                Value<String?> afterJson = const Value.absent(),
+                Value<String?> revertedBy = const Value.absent(),
+                Value<String?> revertsId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AuditEntriesCompanion(
+                id: id,
+                at: at,
+                actorId: actorId,
+                actorName: actorName,
+                actorRole: actorRole,
+                action: action,
+                entityType: entityType,
+                entityId: entityId,
+                targetName: targetName,
+                beforeJson: beforeJson,
+                afterJson: afterJson,
+                revertedBy: revertedBy,
+                revertsId: revertsId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<DateTime> at = const Value.absent(),
+                required String actorId,
+                required String actorName,
+                required String actorRole,
+                required AuditAction action,
+                required String entityType,
+                required String entityId,
+                required String targetName,
+                Value<String?> beforeJson = const Value.absent(),
+                Value<String?> afterJson = const Value.absent(),
+                Value<String?> revertedBy = const Value.absent(),
+                Value<String?> revertsId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AuditEntriesCompanion.insert(
+                id: id,
+                at: at,
+                actorId: actorId,
+                actorName: actorName,
+                actorRole: actorRole,
+                action: action,
+                entityType: entityType,
+                entityId: entityId,
+                targetName: targetName,
+                beforeJson: beforeJson,
+                afterJson: afterJson,
+                revertedBy: revertedBy,
+                revertsId: revertsId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AuditEntriesTable, AuditEntry>(table),
+                  BaseReferences<_$AppDatabase, $AuditEntriesTable, AuditEntry>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AuditEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AuditEntriesTable,
+      AuditEntry,
+      $$AuditEntriesTableFilterComposer,
+      $$AuditEntriesTableOrderingComposer,
+      $$AuditEntriesTableAnnotationComposer,
+      $$AuditEntriesTableCreateCompanionBuilder,
+      $$AuditEntriesTableUpdateCompanionBuilder,
+      (
+        AuditEntry,
+        BaseReferences<_$AppDatabase, $AuditEntriesTable, AuditEntry>,
+      ),
+      AuditEntry,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6021,4 +7161,6 @@ class $AppDatabaseManager {
       $$PriceTiersTableTableManager(_db, _db.priceTiers);
   $$PhotoFingerprintsTableTableManager get photoFingerprints =>
       $$PhotoFingerprintsTableTableManager(_db, _db.photoFingerprints);
+  $$AuditEntriesTableTableManager get auditEntries =>
+      $$AuditEntriesTableTableManager(_db, _db.auditEntries);
 }

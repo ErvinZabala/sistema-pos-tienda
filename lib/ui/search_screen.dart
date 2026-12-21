@@ -32,7 +32,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         : ref.watch(sectionProvider(widget.sectionId!)).value;
     final hasQuery = _query.trim().isNotEmpty;
     final results = hasQuery
-        ? ref.watch(searchProvider((query: _query, sectionId: widget.sectionId)))
+        ? ref.watch(
+            searchProvider((query: _query, sectionId: widget.sectionId)),
+          )
         : null;
 
     return Scaffold(
@@ -42,12 +44,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           controller: _controller,
           autofocus: true,
           textInputAction: TextInputAction.search,
-          style: TextStyle(color: Theme.of(context).colorScheme.onPrimary, fontSize: 18),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onPrimary,
+            fontSize: 18,
+          ),
           cursorColor: Theme.of(context).colorScheme.onPrimary,
           decoration: InputDecoration(
-            hintText: section == null ? 'Buscar producto…' : 'Buscar en ${section.name}…',
+            hintText: section == null
+                ? 'Buscar producto…'
+                : 'Buscar en ${section.name}…',
             hintStyle: TextStyle(
-                color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.7)),
+              color: Theme.of(context).colorScheme.onPrimary
+                  .withValues(alpha: 0.7),
+            ),
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
@@ -78,21 +87,25 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       body: !hasQuery
           ? const EmptyState(
               icon: Icons.search,
-              message: 'Escriba el nombre, la marca o el código del producto')
+              message: 'Escriba el nombre, la marca o el código del producto',
+            )
           : results!.when(
               loading: () => const DelayedLoading(),
               error: (e, _) => Center(child: Text('Error: $e')),
               data: (items) => items.isEmpty
                   ? EmptyState(
                       icon: Icons.search_off,
-                      message: 'No se encontró "$_query"')
+                      message: 'No se encontró "$_query"',
+                    )
                   : ListView.separated(
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       itemCount: items.length,
                       separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (_, i) =>
-                          ProductTile(items[i], showSection: widget.sectionId == null),
+                      itemBuilder: (_, i) => ProductTile(
+                        items[i],
+                        showSection: widget.sectionId == null,
+                      ),
                     ),
             ),
     );
