@@ -82,6 +82,19 @@ class BackgroundRemover {
     }
   }
 
+  /// Solo el recorte (PNG con fondo transparente) de una foto cualquiera,
+  /// o `null` si no se pudo. Lo usa el reconocimiento por foto.
+  static Future<Uint8List?> cutoutPng(String absolutePath) async {
+    try {
+      final result =
+          await _seg.processImage(InputImage.fromFilePath(absolutePath));
+      final png = result.foregroundBitmap;
+      return (png == null || png.isEmpty) ? null : png;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<ui.Image> _decode(Uint8List bytes) async {
     final codec = await ui.instantiateImageCodec(bytes);
     final frame = await codec.getNextFrame();

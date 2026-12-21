@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'core/theme.dart';
 import 'ui/home_screen.dart';
+import 'ui/identify_screen.dart';
 import 'ui/product_detail_screen.dart';
 import 'ui/product_form_screen.dart';
 import 'ui/scanner_screen.dart';
@@ -22,6 +23,7 @@ final router = GoRouter(
       builder: (_, s) =>
           ScannerScreen(pickOnly: s.uri.queryParameters['mode'] == 'pick'),
     ),
+    GoRoute(path: '/identify', builder: (_, _) => const IdentifyScreen()),
     GoRoute(
       path: '/section/:id',
       builder: (_, s) => SectionScreen(sectionId: s.pathParameters['id']!),

@@ -87,14 +87,20 @@ class DbValidationException implements Exception {
   String toString() => message;
 }
 
-@DriftDatabase(
-    tables: [Sections, Products, ProductPhotos, ProductPackages, PriceTiers])
+@DriftDatabase(tables: [
+  Sections,
+  Products,
+  ProductPhotos,
+  ProductPackages,
+  PriceTiers,
+  PhotoFingerprints,
+])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
       : super(executor ?? driftDatabase(name: 'sistema_pos'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -105,6 +111,9 @@ class AppDatabase extends _$AppDatabase {
           await m.createIndex(Index('idx_products_barcode',
               'CREATE INDEX idx_products_barcode ON products (barcode)'));
           await _seedSections();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) await m.createTable(photoFingerprints);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -416,6 +425,58 @@ class AppDatabase extends _$AppDatabase {
     await (update(products)..where((p) => p.id.equals(id))).write(
         ProductsCompanion(deletedAt: Value(now), updatedAt: Value(now)));
   }
+
+  // ───────────────────── Huellas para reconocer por foto ─────────────────────
+
+  /// Fotos de productos activos que todavía no tienen huella calculada.
+  Future<List<({String productId, String photoPath})>> photosWithoutFingerprint() async {
+    final rows = await customSelect(
+      'SELECT ph.product_id AS pid, ph.local_path AS path '
+      'FROM product_photos ph '
+      'JOIN products p ON p.id = ph.product_id '
+      'WHERE ph.deleted_at IS NULL AND p.deleted_at IS NULL '
+      'AND NOT EXISTS (SELECT 1 FROM photo_fingerprints f '
+      '                WHERE f.photo_path = ph.local_path)',
+      readsFrom: {productPhotos, products, photoFingerprints},
+    ).get();
+    return [
+      for (final r in rows)
+        (productId: r.read<String>('pid'), photoPath: r.read<String>('path')),
+    ];
+  }
+
+  Future<void> addFingerprint({
+    required String productId,
+    String? photoPath,
+    required String histogram,
+    required String ocrText,
+  }) =>
+      into(photoFingerprints).insert(PhotoFingerprintsCompanion.insert(
+        id: newId(),
+        productId: productId,
+        photoPath: Value(photoPath),
+        histogram: histogram,
+        ocrText: Value(ocrText),
+      ));
+
+  /// Huellas de productos activos (las de fotos borradas se ignoran,
+  /// salvo las "aprendidas", que no tienen foto).
+  Future<List<PhotoFingerprint>> activeFingerprints() async {
+    final q = select(photoFingerprints).join([
+      innerJoin(products, products.id.equalsExp(photoFingerprints.productId)),
+    ])
+      ..where(products.deletedAt.isNull() &
+          (photoFingerprints.photoPath.isNull() |
+              existsQuery(select(productPhotos)
+                ..where((ph) =>
+                    ph.localPath.equalsExp(photoFingerprints.photoPath) &
+                    ph.deletedAt.isNull()))));
+    return (await q.get()).map((r) => r.readTable(photoFingerprints)).toList();
+  }
+
+  /// Productos activos con su foto principal, para mostrar candidatos.
+  Future<List<ProductListItem>> allProductItems() async =>
+      (await _productListQuery().get()).map(_toListItem).toList();
 
   String? _clean(String? s) {
     final t = s?.trim();

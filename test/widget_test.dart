@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sistema_pos_tienda/core/money.dart';
 import 'package:sistema_pos_tienda/core/text_utils.dart';
 import 'package:sistema_pos_tienda/data/db/database.dart';
+import 'package:sistema_pos_tienda/data/product_recognizer.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -110,6 +111,33 @@ void main() {
       await db.deleteProduct(id);
       await db.deleteSection(s.id);
       expect(await db.allSections(), hasLength(9));
+    });
+
+    test('reconocer por foto: ordena por texto del envase y color', () async {
+      final s = (await db.allSections()).first;
+      final omo = await db.saveProduct(ProductDraft(
+          sectionId: s.id, name: 'Detergente', brand: 'Omo',
+          presentation: '500g', priceCents: 1200));
+      final pil = await db.saveProduct(ProductDraft(
+          sectionId: s.id, name: 'Leche PIL Entera', priceCents: 850));
+      // Huellas: Omo azul (casillero 14), PIL blanco/gris (casillero 26).
+      List<double> h(int bin) => List.generate(28, (i) => i == bin ? 1.0 : 0.0);
+      await db.addFingerprint(productId: omo, histogram: Fingerprint(h(14), '').histogramText, ocrText: 'omo multiacción');
+      await db.addFingerprint(productId: pil, histogram: Fingerprint(h(26), '').histogramText, ocrText: 'pil leche');
+
+      // Foto con texto "OMO" y colores azules → Omo primero.
+      var r = await ProductRecognizer.rank(db, Fingerprint(h(14), 'omo 500g'));
+      expect(r.first.item.product.id, omo);
+
+      // Sin texto legible: decide el color.
+      r = await ProductRecognizer.rank(db, Fingerprint(h(26), ''));
+      expect(r.first.item.product.id, pil);
+      expect(r.map((c) => c.item.product.id), isNot(contains(omo)));
+
+      // Producto borrado: ya no aparece.
+      await db.deleteProduct(pil);
+      r = await ProductRecognizer.rank(db, Fingerprint(h(26), 'pil'));
+      expect(r.map((c) => c.item.product.id), isNot(contains(pil)));
     });
 
     test('no permite secciones con nombre repetido', () async {

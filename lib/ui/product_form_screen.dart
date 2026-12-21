@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../core/money.dart';
 import '../data/db/database.dart';
 import '../data/photo_storage.dart';
+import '../data/product_recognizer.dart';
 import '../data/providers.dart';
 import 'photo_preview_screen.dart';
 import 'widgets/product_widgets.dart';
@@ -205,6 +206,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 ),
             ],
           ));
+      // En segundo plano: huellas de las fotos nuevas para reconocer por foto.
+      ProductRecognizer.ensureFingerprints(ref.read(dbProvider)).ignore();
       if (!mounted) return;
       showSnack(context, 'Producto guardado');
       if (_editing) {

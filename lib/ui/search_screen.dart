@@ -64,6 +64,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               }),
             ),
           IconButton(
+            tooltip: 'Identificar por foto',
+            icon: const Icon(Icons.photo_camera),
+            onPressed: () => context.pushReplacement('/identify'),
+          ),
+          IconButton(
             tooltip: 'Escanear código',
             icon: const Icon(Icons.qr_code_scanner),
             onPressed: () => context.pushReplacement('/scan'),

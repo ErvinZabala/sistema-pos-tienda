@@ -67,3 +67,23 @@ class PriceTiers extends Table with SyncColumns {
   RealColumn get minQty => real()();
   IntColumn get unitPriceCents => integer()();
 }
+
+/// "Huella" de una foto para reconocer productos por foto (sin internet):
+/// - [histogram]: distribución de colores del producto (sin el fondo blanco).
+/// - [ocrText]: texto leído en el envase ("OMO", "PIL", "500g"...).
+/// Se calcula en el celular a partir de las fotos del producto, y también
+/// se guarda cuando alguien confirma un producto al identificarlo por foto
+/// (así la app "aprende").
+class PhotoFingerprints extends Table {
+  TextColumn get id => text()();
+  TextColumn get productId => text().references(Products, #id)();
+
+  /// Foto del producto de la que salió (null si vino de una identificación).
+  TextColumn get photoPath => text().nullable()();
+  TextColumn get histogram => text()();
+  TextColumn get ocrText => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

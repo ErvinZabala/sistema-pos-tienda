@@ -132,6 +132,13 @@ class _SearchBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
+        IconButton.filledTonal(
+          iconSize: 30,
+          tooltip: 'Identificar por foto',
+          onPressed: () => context.push('/identify'),
+          icon: const Icon(Icons.photo_camera),
+        ),
+        const SizedBox(width: 6),
         IconButton.filled(
           iconSize: 30,
           tooltip: 'Escanear código',

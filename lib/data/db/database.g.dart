@@ -2859,6 +2859,419 @@ class PriceTiersCompanion extends UpdateCompanion<PriceTier> {
   }
 }
 
+class $PhotoFingerprintsTable extends PhotoFingerprints
+    with TableInfo<$PhotoFingerprintsTable, PhotoFingerprint> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PhotoFingerprintsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES products (id)',
+    ),
+  );
+  static const VerificationMeta _photoPathMeta = const VerificationMeta(
+    'photoPath',
+  );
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+    'photo_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _histogramMeta = const VerificationMeta(
+    'histogram',
+  );
+  @override
+  late final GeneratedColumn<String> histogram = GeneratedColumn<String>(
+    'histogram',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ocrTextMeta = const VerificationMeta(
+    'ocrText',
+  );
+  @override
+  late final GeneratedColumn<String> ocrText = GeneratedColumn<String>(
+    'ocr_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    productId,
+    photoPath,
+    histogram,
+    ocrText,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'photo_fingerprints';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PhotoFingerprint> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('photo_path')) {
+      context.handle(
+        _photoPathMeta,
+        photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta),
+      );
+    }
+    if (data.containsKey('histogram')) {
+      context.handle(
+        _histogramMeta,
+        histogram.isAcceptableOrUnknown(data['histogram']!, _histogramMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_histogramMeta);
+    }
+    if (data.containsKey('ocr_text')) {
+      context.handle(
+        _ocrTextMeta,
+        ocrText.isAcceptableOrUnknown(data['ocr_text']!, _ocrTextMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PhotoFingerprint map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PhotoFingerprint(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_id'],
+      )!,
+      photoPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_path'],
+      ),
+      histogram: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}histogram'],
+      )!,
+      ocrText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ocr_text'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PhotoFingerprintsTable createAlias(String alias) {
+    return $PhotoFingerprintsTable(attachedDatabase, alias);
+  }
+}
+
+class PhotoFingerprint extends DataClass
+    implements Insertable<PhotoFingerprint> {
+  final String id;
+  final String productId;
+
+  /// Foto del producto de la que salió (null si vino de una identificación).
+  final String? photoPath;
+  final String histogram;
+  final String ocrText;
+  final DateTime createdAt;
+  const PhotoFingerprint({
+    required this.id,
+    required this.productId,
+    this.photoPath,
+    required this.histogram,
+    required this.ocrText,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['product_id'] = Variable<String>(productId);
+    if (!nullToAbsent || photoPath != null) {
+      map['photo_path'] = Variable<String>(photoPath);
+    }
+    map['histogram'] = Variable<String>(histogram);
+    map['ocr_text'] = Variable<String>(ocrText);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PhotoFingerprintsCompanion toCompanion(bool nullToAbsent) {
+    return PhotoFingerprintsCompanion(
+      id: Value(id),
+      productId: Value(productId),
+      photoPath: photoPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoPath),
+      histogram: Value(histogram),
+      ocrText: Value(ocrText),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PhotoFingerprint.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PhotoFingerprint(
+      id: serializer.fromJson<String>(json['id']),
+      productId: serializer.fromJson<String>(json['productId']),
+      photoPath: serializer.fromJson<String?>(json['photoPath']),
+      histogram: serializer.fromJson<String>(json['histogram']),
+      ocrText: serializer.fromJson<String>(json['ocrText']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'productId': serializer.toJson<String>(productId),
+      'photoPath': serializer.toJson<String?>(photoPath),
+      'histogram': serializer.toJson<String>(histogram),
+      'ocrText': serializer.toJson<String>(ocrText),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PhotoFingerprint copyWith({
+    String? id,
+    String? productId,
+    Value<String?> photoPath = const Value.absent(),
+    String? histogram,
+    String? ocrText,
+    DateTime? createdAt,
+  }) => PhotoFingerprint(
+    id: id ?? this.id,
+    productId: productId ?? this.productId,
+    photoPath: photoPath.present ? photoPath.value : this.photoPath,
+    histogram: histogram ?? this.histogram,
+    ocrText: ocrText ?? this.ocrText,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PhotoFingerprint copyWithCompanion(PhotoFingerprintsCompanion data) {
+    return PhotoFingerprint(
+      id: data.id.present ? data.id.value : this.id,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
+      histogram: data.histogram.present ? data.histogram.value : this.histogram,
+      ocrText: data.ocrText.present ? data.ocrText.value : this.ocrText,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PhotoFingerprint(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('histogram: $histogram, ')
+          ..write('ocrText: $ocrText, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, productId, photoPath, histogram, ocrText, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PhotoFingerprint &&
+          other.id == this.id &&
+          other.productId == this.productId &&
+          other.photoPath == this.photoPath &&
+          other.histogram == this.histogram &&
+          other.ocrText == this.ocrText &&
+          other.createdAt == this.createdAt);
+}
+
+class PhotoFingerprintsCompanion extends UpdateCompanion<PhotoFingerprint> {
+  final Value<String> id;
+  final Value<String> productId;
+  final Value<String?> photoPath;
+  final Value<String> histogram;
+  final Value<String> ocrText;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const PhotoFingerprintsCompanion({
+    this.id = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.histogram = const Value.absent(),
+    this.ocrText = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PhotoFingerprintsCompanion.insert({
+    required String id,
+    required String productId,
+    this.photoPath = const Value.absent(),
+    required String histogram,
+    this.ocrText = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       productId = Value(productId),
+       histogram = Value(histogram);
+  static Insertable<PhotoFingerprint> custom({
+    Expression<String>? id,
+    Expression<String>? productId,
+    Expression<String>? photoPath,
+    Expression<String>? histogram,
+    Expression<String>? ocrText,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (productId != null) 'product_id': productId,
+      if (photoPath != null) 'photo_path': photoPath,
+      if (histogram != null) 'histogram': histogram,
+      if (ocrText != null) 'ocr_text': ocrText,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PhotoFingerprintsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? productId,
+    Value<String?>? photoPath,
+    Value<String>? histogram,
+    Value<String>? ocrText,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return PhotoFingerprintsCompanion(
+      id: id ?? this.id,
+      productId: productId ?? this.productId,
+      photoPath: photoPath ?? this.photoPath,
+      histogram: histogram ?? this.histogram,
+      ocrText: ocrText ?? this.ocrText,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<String>(productId.value);
+    }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
+    }
+    if (histogram.present) {
+      map['histogram'] = Variable<String>(histogram.value);
+    }
+    if (ocrText.present) {
+      map['ocr_text'] = Variable<String>(ocrText.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PhotoFingerprintsCompanion(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('histogram: $histogram, ')
+          ..write('ocrText: $ocrText, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2869,6 +3282,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $PriceTiersTable priceTiers = $PriceTiersTable(this);
+  late final $PhotoFingerprintsTable photoFingerprints =
+      $PhotoFingerprintsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2879,6 +3294,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     productPhotos,
     productPackages,
     priceTiers,
+    photoFingerprints,
   ];
 }
 
@@ -3349,6 +3765,27 @@ final class $$ProductsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PhotoFingerprintsTable, List<PhotoFingerprint>>
+  _photoFingerprintsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.photoFingerprints,
+        aliasName: 'products__id__photo_fingerprints__product_id',
+      );
+
+  $$PhotoFingerprintsTableProcessedTableManager get photoFingerprintsRefs {
+    final manager = $$PhotoFingerprintsTableTableManager(
+      $_db,
+      $_db.photoFingerprints,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _photoFingerprintsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ProductsTableFilterComposer
@@ -3520,6 +3957,31 @@ class $$ProductsTableFilterComposer
           }) => $$PriceTiersTableFilterComposer(
             $db: $db,
             $table: $db.priceTiers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> photoFingerprintsRefs(
+    Expression<bool> Function($$PhotoFingerprintsTableFilterComposer f) f,
+  ) {
+    final $$PhotoFingerprintsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.photoFingerprints,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PhotoFingerprintsTableFilterComposer(
+            $db: $db,
+            $table: $db.photoFingerprints,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3787,6 +4249,32 @@ class $$ProductsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> photoFingerprintsRefs<T extends Object>(
+    Expression<T> Function($$PhotoFingerprintsTableAnnotationComposer a) f,
+  ) {
+    final $$PhotoFingerprintsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.photoFingerprints,
+          getReferencedColumn: (t) => t.productId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PhotoFingerprintsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.photoFingerprints,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ProductsTableTableManager
@@ -3807,6 +4295,7 @@ class $$ProductsTableTableManager
             bool productPhotosRefs,
             bool productPackagesRefs,
             bool priceTiersRefs,
+            bool photoFingerprintsRefs,
           })
         > {
   $$ProductsTableTableManager(_$AppDatabase db, $ProductsTable table)
@@ -3906,6 +4395,7 @@ class $$ProductsTableTableManager
                 productPhotosRefs = false,
                 productPackagesRefs = false,
                 priceTiersRefs = false,
+                photoFingerprintsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -3913,6 +4403,7 @@ class $$ProductsTableTableManager
                     if (productPhotosRefs) db.productPhotos,
                     if (productPackagesRefs) db.productPackages,
                     if (priceTiersRefs) db.priceTiers,
+                    if (photoFingerprintsRefs) db.photoFingerprints,
                   ],
                   addJoins:
                       <
@@ -4006,6 +4497,26 @@ class $$ProductsTableTableManager
                           referencedColumn: 'product_id',
                           typedResults: items,
                         ),
+                      if (photoFingerprintsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Product,
+                          $ProductsTable,
+                          PhotoFingerprint,
+                          $PhotoFingerprintsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductsTableReferences
+                              ._photoFingerprintsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).photoFingerprintsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4031,6 +4542,7 @@ typedef $$ProductsTableProcessedTableManager =
         bool productPhotosRefs,
         bool productPackagesRefs,
         bool priceTiersRefs,
+        bool photoFingerprintsRefs,
       })
     >;
 typedef $$ProductPhotosTableCreateCompanionBuilder =
@@ -5145,6 +5657,354 @@ typedef $$PriceTiersTableProcessedTableManager =
       PriceTier,
       PrefetchHooks Function({bool productId})
     >;
+typedef $$PhotoFingerprintsTableCreateCompanionBuilder =
+    PhotoFingerprintsCompanion Function({
+      required String id,
+      required String productId,
+      Value<String?> photoPath,
+      required String histogram,
+      Value<String> ocrText,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+typedef $$PhotoFingerprintsTableUpdateCompanionBuilder =
+    PhotoFingerprintsCompanion Function({
+      Value<String> id,
+      Value<String> productId,
+      Value<String?> photoPath,
+      Value<String> histogram,
+      Value<String> ocrText,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$PhotoFingerprintsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PhotoFingerprintsTable,
+          PhotoFingerprint
+        > {
+  $$PhotoFingerprintsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProductsTable _productIdTable(_$AppDatabase db) =>
+      db.products.createAlias('photo_fingerprints__product_id__products__id');
+
+  $$ProductsTableProcessedTableManager get productId {
+    final $_column = $_itemColumn<String>('product_id')!;
+
+    final manager = $$ProductsTableTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PhotoFingerprintsTableFilterComposer
+    extends Composer<_$AppDatabase, $PhotoFingerprintsTable> {
+  $$PhotoFingerprintsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get histogram => $composableBuilder(
+    column: $table.histogram,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ocrText => $composableBuilder(
+    column: $table.ocrText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProductsTableFilterComposer get productId {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PhotoFingerprintsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PhotoFingerprintsTable> {
+  $$PhotoFingerprintsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get histogram => $composableBuilder(
+    column: $table.histogram,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ocrText => $composableBuilder(
+    column: $table.ocrText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProductsTableOrderingComposer get productId {
+    final $$ProductsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PhotoFingerprintsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PhotoFingerprintsTable> {
+  $$PhotoFingerprintsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get photoPath =>
+      $composableBuilder(column: $table.photoPath, builder: (column) => column);
+
+  GeneratedColumn<String> get histogram =>
+      $composableBuilder(column: $table.histogram, builder: (column) => column);
+
+  GeneratedColumn<String> get ocrText =>
+      $composableBuilder(column: $table.ocrText, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ProductsTableAnnotationComposer get productId {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PhotoFingerprintsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PhotoFingerprintsTable,
+          PhotoFingerprint,
+          $$PhotoFingerprintsTableFilterComposer,
+          $$PhotoFingerprintsTableOrderingComposer,
+          $$PhotoFingerprintsTableAnnotationComposer,
+          $$PhotoFingerprintsTableCreateCompanionBuilder,
+          $$PhotoFingerprintsTableUpdateCompanionBuilder,
+          (PhotoFingerprint, $$PhotoFingerprintsTableReferences),
+          PhotoFingerprint,
+          PrefetchHooks Function({bool productId})
+        > {
+  $$PhotoFingerprintsTableTableManager(
+    _$AppDatabase db,
+    $PhotoFingerprintsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PhotoFingerprintsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PhotoFingerprintsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PhotoFingerprintsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> productId = const Value.absent(),
+                Value<String?> photoPath = const Value.absent(),
+                Value<String> histogram = const Value.absent(),
+                Value<String> ocrText = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PhotoFingerprintsCompanion(
+                id: id,
+                productId: productId,
+                photoPath: photoPath,
+                histogram: histogram,
+                ocrText: ocrText,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String productId,
+                Value<String?> photoPath = const Value.absent(),
+                required String histogram,
+                Value<String> ocrText = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PhotoFingerprintsCompanion.insert(
+                id: id,
+                productId: productId,
+                photoPath: photoPath,
+                histogram: histogram,
+                ocrText: ocrText,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PhotoFingerprintsTable, PhotoFingerprint>(table),
+                  $$PhotoFingerprintsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({productId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (productId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.productId,
+                        referencedTable: $$PhotoFingerprintsTableReferences
+                            ._productIdTable(db),
+                        referencedColumn: $$PhotoFingerprintsTableReferences
+                            ._productIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PhotoFingerprintsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PhotoFingerprintsTable,
+      PhotoFingerprint,
+      $$PhotoFingerprintsTableFilterComposer,
+      $$PhotoFingerprintsTableOrderingComposer,
+      $$PhotoFingerprintsTableAnnotationComposer,
+      $$PhotoFingerprintsTableCreateCompanionBuilder,
+      $$PhotoFingerprintsTableUpdateCompanionBuilder,
+      (PhotoFingerprint, $$PhotoFingerprintsTableReferences),
+      PhotoFingerprint,
+      PrefetchHooks Function({bool productId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5159,4 +6019,6 @@ class $AppDatabaseManager {
       $$ProductPackagesTableTableManager(_db, _db.productPackages);
   $$PriceTiersTableTableManager get priceTiers =>
       $$PriceTiersTableTableManager(_db, _db.priceTiers);
+  $$PhotoFingerprintsTableTableManager get photoFingerprints =>
+      $$PhotoFingerprintsTableTableManager(_db, _db.photoFingerprints);
 }
