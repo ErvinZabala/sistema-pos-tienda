@@ -59,6 +59,9 @@ class ProductPackages extends Table with SyncColumns {
   TextColumn get name => text().withLength(min: 1, max: 60)();
   RealColumn get units => real()();
   IntColumn get priceCents => integer()();
+
+  /// Código impreso en la caja o paquete (suele ser distinto al de la unidad).
+  TextColumn get barcode => text().nullable()();
 }
 
 /// Precio por mayor: desde [minQty] unidades, cada una cuesta [unitPriceCents].

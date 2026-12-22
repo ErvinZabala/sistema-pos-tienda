@@ -12,8 +12,15 @@ import 'widgets/product_widgets.dart';
 
 /// Ficha del producto: lo más importante es el PRECIO, bien grande.
 class ProductDetailScreen extends ConsumerWidget {
-  const ProductDetailScreen({super.key, required this.productId});
+  const ProductDetailScreen({
+    super.key,
+    required this.productId,
+    this.packageId,
+  });
   final String productId;
+
+  /// Si se escaneó la caja o el paquete: su precio se muestra primero.
+  final String? packageId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,15 +38,16 @@ class ProductDetailScreen extends ConsumerWidget {
             ),
           );
         }
-        return _Detail(d);
+        return _Detail(d, packageId: packageId);
       },
     );
   }
 }
 
 class _Detail extends ConsumerWidget {
-  const _Detail(this.d);
+  const _Detail(this.d, {this.packageId});
   final ProductDetail d;
+  final String? packageId;
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final ok = await showDialog<bool>(
@@ -73,6 +81,7 @@ class _Detail extends ConsumerWidget {
     final theme = Theme.of(context);
     final isKg = p.saleUnit == SaleUnit.kg;
     final unitLabel = isKg ? 'kg' : 'unid.';
+    final scanned = d.packages.where((x) => x.id == packageId).firstOrNull;
     final lowStock = p.minStock != null && p.stock <= p.minStock!;
 
     return Scaffold(
@@ -140,15 +149,26 @@ class _Detail extends ConsumerWidget {
                   ),
                   child: Column(
                     children: [
+                      if (scanned != null)
+                        Text(
+                          '${scanned.name} (${formatQty(scanned.units)} $unitLabel)',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                        ),
                       Text(
-                        formatBs(p.priceCents),
+                        formatBs(scanned?.priceCents ?? p.priceCents),
                         style: theme.textTheme.displayMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.onPrimaryContainer,
                         ),
                       ),
                       Text(
-                        isKg ? 'por kilo' : 'por unidad',
+                        scanned != null
+                            ? 'Suelto: ${formatBs(p.priceCents)}'
+                            : isKg
+                            ? 'por kilo'
+                            : 'por unidad',
                         style: TextStyle(
                           color: theme.colorScheme.onPrimaryContainer,
                         ),
@@ -201,7 +221,7 @@ class _Detail extends ConsumerWidget {
                       ? 'Stock bajo'
                       : null,
                 ),
-                _StockActions(product: p),
+                _StockActions(product: p, packageId: scanned?.id),
                 _Lots(product: p, unitLabel: unitLabel),
                 const Divider(height: 32),
                 if (ref.watch(dbProvider).actor.canSeeCosts)
@@ -266,8 +286,9 @@ class _Detail extends ConsumerWidget {
 }
 
 class _StockActions extends StatelessWidget {
-  const _StockActions({required this.product});
+  const _StockActions({required this.product, this.packageId});
   final Product product;
+  final String? packageId;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -278,7 +299,10 @@ class _StockActions extends StatelessWidget {
           child: FilledButton.tonalIcon(
             icon: const Icon(Icons.add_box_outlined),
             label: const Text('Entrada'),
-            onPressed: () => context.push('/product/${product.id}/stock-in'),
+            onPressed: () => context.push(
+              '/product/${product.id}/stock-in'
+              '${packageId == null ? '' : '?package=$packageId'}',
+            ),
           ),
         ),
         const SizedBox(width: 12),

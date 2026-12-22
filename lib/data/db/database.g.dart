@@ -1975,6 +1975,17 @@ class $ProductPackagesTable extends ProductPackages
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _barcodeMeta = const VerificationMeta(
+    'barcode',
+  );
+  @override
+  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
+    'barcode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1985,6 +1996,7 @@ class $ProductPackagesTable extends ProductPackages
     name,
     units,
     priceCents,
+    barcode,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2053,6 +2065,12 @@ class $ProductPackagesTable extends ProductPackages
     } else if (isInserting) {
       context.missing(_priceCentsMeta);
     }
+    if (data.containsKey('barcode')) {
+      context.handle(
+        _barcodeMeta,
+        barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
+      );
+    }
     return context;
   }
 
@@ -2094,6 +2112,10 @@ class $ProductPackagesTable extends ProductPackages
         DriftSqlType.int,
         data['${effectivePrefix}price_cents'],
       )!,
+      barcode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}barcode'],
+      ),
     );
   }
 
@@ -2112,6 +2134,9 @@ class ProductPackage extends DataClass implements Insertable<ProductPackage> {
   final String name;
   final double units;
   final int priceCents;
+
+  /// Código impreso en la caja o paquete (suele ser distinto al de la unidad).
+  final String? barcode;
   const ProductPackage({
     required this.id,
     required this.createdAt,
@@ -2121,6 +2146,7 @@ class ProductPackage extends DataClass implements Insertable<ProductPackage> {
     required this.name,
     required this.units,
     required this.priceCents,
+    this.barcode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2135,6 +2161,9 @@ class ProductPackage extends DataClass implements Insertable<ProductPackage> {
     map['name'] = Variable<String>(name);
     map['units'] = Variable<double>(units);
     map['price_cents'] = Variable<int>(priceCents);
+    if (!nullToAbsent || barcode != null) {
+      map['barcode'] = Variable<String>(barcode);
+    }
     return map;
   }
 
@@ -2150,6 +2179,9 @@ class ProductPackage extends DataClass implements Insertable<ProductPackage> {
       name: Value(name),
       units: Value(units),
       priceCents: Value(priceCents),
+      barcode: barcode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(barcode),
     );
   }
 
@@ -2167,6 +2199,7 @@ class ProductPackage extends DataClass implements Insertable<ProductPackage> {
       name: serializer.fromJson<String>(json['name']),
       units: serializer.fromJson<double>(json['units']),
       priceCents: serializer.fromJson<int>(json['priceCents']),
+      barcode: serializer.fromJson<String?>(json['barcode']),
     );
   }
   @override
@@ -2181,6 +2214,7 @@ class ProductPackage extends DataClass implements Insertable<ProductPackage> {
       'name': serializer.toJson<String>(name),
       'units': serializer.toJson<double>(units),
       'priceCents': serializer.toJson<int>(priceCents),
+      'barcode': serializer.toJson<String?>(barcode),
     };
   }
 
@@ -2193,6 +2227,7 @@ class ProductPackage extends DataClass implements Insertable<ProductPackage> {
     String? name,
     double? units,
     int? priceCents,
+    Value<String?> barcode = const Value.absent(),
   }) => ProductPackage(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -2202,6 +2237,7 @@ class ProductPackage extends DataClass implements Insertable<ProductPackage> {
     name: name ?? this.name,
     units: units ?? this.units,
     priceCents: priceCents ?? this.priceCents,
+    barcode: barcode.present ? barcode.value : this.barcode,
   );
   ProductPackage copyWithCompanion(ProductPackagesCompanion data) {
     return ProductPackage(
@@ -2215,6 +2251,7 @@ class ProductPackage extends DataClass implements Insertable<ProductPackage> {
       priceCents: data.priceCents.present
           ? data.priceCents.value
           : this.priceCents,
+      barcode: data.barcode.present ? data.barcode.value : this.barcode,
     );
   }
 
@@ -2228,7 +2265,8 @@ class ProductPackage extends DataClass implements Insertable<ProductPackage> {
           ..write('productId: $productId, ')
           ..write('name: $name, ')
           ..write('units: $units, ')
-          ..write('priceCents: $priceCents')
+          ..write('priceCents: $priceCents, ')
+          ..write('barcode: $barcode')
           ..write(')'))
         .toString();
   }
@@ -2243,6 +2281,7 @@ class ProductPackage extends DataClass implements Insertable<ProductPackage> {
     name,
     units,
     priceCents,
+    barcode,
   );
   @override
   bool operator ==(Object other) =>
@@ -2255,7 +2294,8 @@ class ProductPackage extends DataClass implements Insertable<ProductPackage> {
           other.productId == this.productId &&
           other.name == this.name &&
           other.units == this.units &&
-          other.priceCents == this.priceCents);
+          other.priceCents == this.priceCents &&
+          other.barcode == this.barcode);
 }
 
 class ProductPackagesCompanion extends UpdateCompanion<ProductPackage> {
@@ -2267,6 +2307,7 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackage> {
   final Value<String> name;
   final Value<double> units;
   final Value<int> priceCents;
+  final Value<String?> barcode;
   final Value<int> rowid;
   const ProductPackagesCompanion({
     this.id = const Value.absent(),
@@ -2277,6 +2318,7 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackage> {
     this.name = const Value.absent(),
     this.units = const Value.absent(),
     this.priceCents = const Value.absent(),
+    this.barcode = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProductPackagesCompanion.insert({
@@ -2288,6 +2330,7 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackage> {
     required String name,
     required double units,
     required int priceCents,
+    this.barcode = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        productId = Value(productId),
@@ -2303,6 +2346,7 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackage> {
     Expression<String>? name,
     Expression<double>? units,
     Expression<int>? priceCents,
+    Expression<String>? barcode,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2314,6 +2358,7 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackage> {
       if (name != null) 'name': name,
       if (units != null) 'units': units,
       if (priceCents != null) 'price_cents': priceCents,
+      if (barcode != null) 'barcode': barcode,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2327,6 +2372,7 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackage> {
     Value<String>? name,
     Value<double>? units,
     Value<int>? priceCents,
+    Value<String?>? barcode,
     Value<int>? rowid,
   }) {
     return ProductPackagesCompanion(
@@ -2338,6 +2384,7 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackage> {
       name: name ?? this.name,
       units: units ?? this.units,
       priceCents: priceCents ?? this.priceCents,
+      barcode: barcode ?? this.barcode,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2369,6 +2416,9 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackage> {
     if (priceCents.present) {
       map['price_cents'] = Variable<int>(priceCents.value);
     }
+    if (barcode.present) {
+      map['barcode'] = Variable<String>(barcode.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2386,6 +2436,7 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackage> {
           ..write('name: $name, ')
           ..write('units: $units, ')
           ..write('priceCents: $priceCents, ')
+          ..write('barcode: $barcode, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6939,6 +6990,7 @@ typedef $$ProductPackagesTableCreateCompanionBuilder =
       required String name,
       required double units,
       required int priceCents,
+      Value<String?> barcode,
       Value<int> rowid,
     });
 typedef $$ProductPackagesTableUpdateCompanionBuilder =
@@ -6951,6 +7003,7 @@ typedef $$ProductPackagesTableUpdateCompanionBuilder =
       Value<String> name,
       Value<double> units,
       Value<int> priceCents,
+      Value<String?> barcode,
       Value<int> rowid,
     });
 
@@ -7025,6 +7078,11 @@ class $$ProductPackagesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ProductsTableFilterComposer get productId {
     final $$ProductsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -7093,6 +7151,11 @@ class $$ProductPackagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProductsTableOrderingComposer get productId {
     final $$ProductsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -7148,6 +7211,9 @@ class $$ProductPackagesTableAnnotationComposer
     column: $table.priceCents,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get barcode =>
+      $composableBuilder(column: $table.barcode, builder: (column) => column);
 
   $$ProductsTableAnnotationComposer get productId {
     final $$ProductsTableAnnotationComposer composer = $composerBuilder(
@@ -7211,6 +7277,7 @@ class $$ProductPackagesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<double> units = const Value.absent(),
                 Value<int> priceCents = const Value.absent(),
+                Value<String?> barcode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProductPackagesCompanion(
                 id: id,
@@ -7221,6 +7288,7 @@ class $$ProductPackagesTableTableManager
                 name: name,
                 units: units,
                 priceCents: priceCents,
+                barcode: barcode,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7233,6 +7301,7 @@ class $$ProductPackagesTableTableManager
                 required String name,
                 required double units,
                 required int priceCents,
+                Value<String?> barcode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProductPackagesCompanion.insert(
                 id: id,
@@ -7243,6 +7312,7 @@ class $$ProductPackagesTableTableManager
                 name: name,
                 units: units,
                 priceCents: priceCents,
+                barcode: barcode,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

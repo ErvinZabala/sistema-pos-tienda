@@ -11,8 +11,11 @@ import 'widgets/product_widgets.dart';
 
 /// Entrada de mercadería: llegó más de un producto. Crea un lote.
 class StockInScreen extends ConsumerStatefulWidget {
-  const StockInScreen({super.key, required this.productId});
+  const StockInScreen({super.key, required this.productId, this.packageId});
   final String productId;
+
+  /// Presentación ya elegida (si se escaneó el código de la caja).
+  final String? packageId;
 
   @override
   ConsumerState<StockInScreen> createState() => _StockInScreenState();
@@ -25,6 +28,15 @@ class _StockInScreenState extends ConsumerState<StockInScreen> {
   DateTime? _expiry;
   String? _supplierId;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final d = ref.read(productDetailProvider(widget.productId)).value;
+    for (final pk in d?.packages ?? const <ProductPackage>[]) {
+      if (pk.id == widget.packageId) _package = pk;
+    }
+  }
 
   @override
   void dispose() {

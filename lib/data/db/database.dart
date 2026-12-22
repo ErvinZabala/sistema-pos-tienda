@@ -46,6 +46,20 @@ class ProductDetail {
   final List<PriceTier> tiers;
 }
 
+/// Presentación tal como llega del formulario (caja, paquete, maple...).
+class PackageDraft {
+  const PackageDraft({
+    required this.name,
+    required this.units,
+    required this.priceCents,
+    this.barcode,
+  });
+  final String name;
+  final double units;
+  final int priceCents;
+  final String? barcode;
+}
+
 /// Datos que llegan del formulario para guardar un producto.
 class ProductDraft {
   ProductDraft({
@@ -85,7 +99,7 @@ class ProductDraft {
 
   /// Rutas relativas de las fotos, en orden (máx. 3).
   final List<String> photoPaths;
-  final List<({String name, double units, int priceCents})> packages;
+  final List<PackageDraft> packages;
   final List<({double minQty, int unitPriceCents})> tiers;
 }
 
@@ -130,7 +144,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'sistema_pos'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -184,6 +198,9 @@ class AppDatabase extends _$AppDatabase {
             'CREATE INDEX idx_audit_entity ON audit_entries (entity_id)',
           ),
         );
+      }
+      if (from < 5) {
+        await m.addColumn(productPackages, productPackages.barcode);
       }
       if (from < 4) {
         await m.createTable(suppliers);
@@ -513,6 +530,34 @@ class AppDatabase extends _$AppDatabase {
         .getSingleOrNull();
   }
 
+  /// A quién pertenece un código: a un producto suelto o a una de sus
+  /// presentaciones (la caja o el paquete).
+  Future<({Product product, ProductPackage? package})?> findByAnyBarcode(
+    String barcode,
+  ) async {
+    final product = await findByBarcode(barcode);
+    if (product != null) return (product: product, package: null);
+    final row =
+        await (select(productPackages).join([
+                innerJoin(
+                  products,
+                  products.id.equalsExp(productPackages.productId),
+                ),
+              ])
+              ..where(
+                productPackages.barcode.equals(barcode.trim()) &
+                    productPackages.deletedAt.isNull() &
+                    products.deletedAt.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (row == null) return null;
+    return (
+      product: row.readTable(products),
+      package: row.readTable(productPackages),
+    );
+  }
+
   Stream<ProductDetail?> watchProductDetail(String id) {
     final productStream = (select(
       products,
@@ -552,13 +597,19 @@ class AppDatabase extends _$AppDatabase {
       throw DbValidationException('El precio debe ser mayor a 0');
     }
     final barcode = _clean(d.barcode);
-    if (barcode != null) {
-      final other = await findByBarcode(barcode);
+    final codes = [?barcode, for (final p in d.packages) ?_clean(p.barcode)];
+    for (final code in codes) {
+      final other = (await findByAnyBarcode(code))?.product;
       if (other != null && other.id != d.id) {
         throw DbValidationException(
-          'El código $barcode ya está registrado en "${other.name}"',
+          'El código $code ya está registrado en "${other.name}"',
         );
       }
+    }
+    if (codes.toSet().length != codes.length) {
+      throw DbValidationException(
+        'La unidad y sus presentaciones no pueden tener el mismo código',
+      );
     }
 
     final id = d.id ?? newId();
@@ -637,6 +688,7 @@ class AppDatabase extends _$AppDatabase {
             name: p.name.trim(),
             units: p.units,
             priceCents: p.priceCents,
+            barcode: Value(_clean(p.barcode)),
           ),
         );
       }

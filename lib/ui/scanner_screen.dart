@@ -1,9 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../data/providers.dart';
+import 'widgets/product_widgets.dart';
+
+const _formats = [
+  BarcodeFormat.ean13,
+  BarcodeFormat.ean8,
+  BarcodeFormat.upcA,
+  BarcodeFormat.upcE,
+  BarcodeFormat.code128,
+  BarcodeFormat.code39,
+  BarcodeFormat.itf2of5,
+];
 
 /// Escáner de códigos de barras con la cámara (funciona sin internet).
 ///
@@ -21,15 +33,7 @@ class ScannerScreen extends ConsumerStatefulWidget {
 class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   final _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
-    formats: const [
-      BarcodeFormat.ean13,
-      BarcodeFormat.ean8,
-      BarcodeFormat.upcA,
-      BarcodeFormat.upcE,
-      BarcodeFormat.code128,
-      BarcodeFormat.code39,
-      BarcodeFormat.itf2of5,
-    ],
+    formats: _formats,
   );
   bool _handling = false;
 
@@ -41,11 +45,43 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
 
   Future<void> _onDetect(BarcodeCapture capture) async {
     if (_handling) return;
-    final code = capture.barcodes
-        .map((b) => b.rawValue)
-        .whereType<String>()
-        .firstOrNull;
-    if (code == null || code.isEmpty) return;
+    final code = _firstCode(capture);
+    if (code != null) await _handleCode(code);
+  }
+
+  String? _firstCode(BarcodeCapture? capture) => capture?.barcodes
+      .map((b) => b.rawValue)
+      .whereType<String>()
+      .where((c) => c.isNotEmpty)
+      .firstOrNull;
+
+  /// Lee el código de barras desde una foto guardada en la galería.
+  Future<void> _fromGallery() async {
+    // Mientras se elige la foto, ignorar lo que vea la cámara.
+    _handling = true;
+    String? code;
+    try {
+      final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+      if (picked == null) {
+        _handling = false;
+        return;
+      }
+      code = _firstCode(
+        await _controller.analyzeImage(picked.path, formats: _formats),
+      );
+    } catch (_) {
+      // Foto dañada o ilegible: se trata igual que "sin código".
+    }
+    if (!mounted) return;
+    if (code == null) {
+      _handling = false;
+      showSnack(
+        context,
+        'No se encontró un código en esa foto. Pruebe con una más cercana y nítida.',
+        error: true,
+      );
+      return;
+    }
     await _handleCode(code);
   }
 
@@ -55,10 +91,14 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       if (mounted) context.pop(code);
       return;
     }
-    final product = await ref.read(dbProvider).findByBarcode(code);
+    final found = await ref.read(dbProvider).findByAnyBarcode(code);
     if (!mounted) return;
-    if (product != null) {
-      context.pushReplacement('/product/${product.id}');
+    if (found != null) {
+      final package = found.package;
+      context.pushReplacement(
+        '/product/${found.product.id}'
+        '${package == null ? '' : '?package=${package.id}'}',
+      );
       return;
     }
     await _controller.stop();
@@ -167,6 +207,11 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       appBar: AppBar(
         title: Text(widget.pickOnly ? 'Escanear código' : 'Consultar precio'),
         actions: [
+          IconButton(
+            tooltip: 'Leer desde una foto',
+            icon: const Icon(Icons.photo_library_outlined),
+            onPressed: _fromGallery,
+          ),
           IconButton(
             tooltip: 'Linterna',
             icon: const Icon(Icons.flashlight_on_outlined),

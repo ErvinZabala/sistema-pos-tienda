@@ -31,15 +31,21 @@ class ProductFormScreen extends ConsumerStatefulWidget {
 }
 
 class _PackageRow {
-  _PackageRow({String name = '', String units = '', String price = ''})
-    : name = TextEditingController(text: name),
-      units = TextEditingController(text: units),
-      price = TextEditingController(text: price);
-  final TextEditingController name, units, price;
+  _PackageRow({
+    String name = '',
+    String units = '',
+    String price = '',
+    String barcode = '',
+  }) : name = TextEditingController(text: name),
+       units = TextEditingController(text: units),
+       price = TextEditingController(text: price),
+       barcode = TextEditingController(text: barcode);
+  final TextEditingController name, units, price, barcode;
   void dispose() {
     name.dispose();
     units.dispose();
     price.dispose();
+    barcode.dispose();
   }
 }
 
@@ -127,6 +133,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               name: x.name,
               units: formatQty(x.units),
               price: centsToInput(x.priceCents),
+              barcode: x.barcode ?? '',
             ),
           ),
         );
@@ -191,9 +198,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     }
   }
 
-  Future<void> _scanBarcode() async {
+  Future<void> _scanBarcode(TextEditingController target) async {
     final code = await context.push<String>('/scan?mode=pick');
-    if (code != null && mounted) setState(() => _barcode.text = code);
+    if (code != null && mounted) target.text = code;
   }
 
   Future<void> _save() async {
@@ -223,10 +230,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               photoPaths: _photos,
               packages: [
                 for (final r in _packages)
-                  (
+                  PackageDraft(
                     name: r.name.text,
                     units: parseQty(r.units.text) ?? 0,
                     priceCents: parseBsToCents(r.price.text) ?? 0,
+                    barcode: r.barcode.text,
                   ),
               ],
               tiers: [
@@ -412,7 +420,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 suffixIcon: IconButton(
                   tooltip: 'Escanear',
                   icon: const Icon(Icons.qr_code_scanner),
-                  onPressed: _scanBarcode,
+                  onPressed: () => _scanBarcode(_barcode),
                 ),
               ),
             ),
@@ -479,13 +487,14 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               const SizedBox(height: 20),
               _SubHeader(
                 title: 'Presentaciones',
-                help: 'Otra forma de vender el mismo producto. Ej. Maple = 30 huevos a Bs 27',
+                help: 'Otra forma de vender el mismo producto. Ej. Maple = 30 huevos, Caja = 24 latas',
                 onAdd: () => setState(() => _packages.add(_PackageRow())),
               ),
               for (var i = 0; i < _packages.length; i++)
                 _PackageEditor(
                   row: _packages[i],
                   unitLabel: unitLabel,
+                  onScan: () => _scanBarcode(_packages[i].barcode),
                   onRemove: () =>
                       setState(() => _packages.removeAt(i).dispose()),
                 ),
@@ -592,9 +601,11 @@ class _PackageEditor extends StatelessWidget {
   const _PackageEditor({
     required this.row,
     required this.unitLabel,
+    required this.onScan,
     required this.onRemove,
   });
   final _PackageRow row;
+  final VoidCallback onScan;
   final String unitLabel;
   final VoidCallback onRemove;
 
@@ -603,51 +614,70 @@ class _PackageEditor extends StatelessWidget {
     const kb = TextInputType.numberWithOptions(decimal: true);
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
         children: [
-          Expanded(
-            flex: 4,
-            child: TextFormField(
-              controller: row.name,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Nombre',
-                hintText: 'Maple',
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 4,
+                child: TextFormField(
+                  controller: row.name,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre',
+                    hintText: 'Caja',
+                  ),
+                  validator: (v) => (v ?? '').trim().isEmpty ? 'Falta' : null,
+                ),
               ),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Falta' : null,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            flex: 3,
-            child: TextFormField(
-              controller: row.units,
-              keyboardType: kb,
-              decoration: InputDecoration(
-                labelText: 'Cant.',
-                suffixText: unitLabel,
+              const SizedBox(width: 6),
+              Expanded(
+                flex: 3,
+                child: TextFormField(
+                  controller: row.units,
+                  keyboardType: kb,
+                  decoration: InputDecoration(
+                    labelText: 'Cant.',
+                    suffixText: unitLabel,
+                  ),
+                  validator: (v) =>
+                      (parseQty(v ?? '') ?? 0) <= 0 ? 'Falta' : null,
+                ),
               ),
-              validator: (v) => (parseQty(v ?? '') ?? 0) <= 0 ? 'Falta' : null,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            flex: 3,
-            child: TextFormField(
-              controller: row.price,
-              keyboardType: kb,
-              decoration: const InputDecoration(
-                labelText: 'Precio',
-                prefixText: 'Bs ',
+              const SizedBox(width: 6),
+              Expanded(
+                flex: 3,
+                child: TextFormField(
+                  controller: row.price,
+                  keyboardType: kb,
+                  decoration: const InputDecoration(
+                    labelText: 'Precio',
+                    prefixText: 'Bs ',
+                  ),
+                  validator: (v) =>
+                      (parseBsToCents(v ?? '') ?? 0) <= 0 ? 'Falta' : null,
+                ),
               ),
-              validator: (v) =>
-                  (parseBsToCents(v ?? '') ?? 0) <= 0 ? 'Falta' : null,
-            ),
+              IconButton(
+                onPressed: onRemove,
+                icon: const Icon(Icons.remove_circle_outline),
+              ),
+            ],
           ),
-          IconButton(
-            onPressed: onRemove,
-            icon: const Icon(Icons.remove_circle_outline),
+          const SizedBox(height: 6),
+          TextFormField(
+            controller: row.barcode,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: 'Código de la caja o paquete',
+              hintText: 'Opcional',
+              suffixIcon: IconButton(
+                tooltip: 'Escanear',
+                icon: const Icon(Icons.qr_code_scanner),
+                onPressed: onScan,
+              ),
+            ),
           ),
         ],
       ),

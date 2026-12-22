@@ -40,7 +40,7 @@ void main() {
           name: 'Huevos',
           priceCents: 100,
           minStock: 50,
-          packages: [(name: 'Maple', units: 30, priceCents: 2700)],
+          packages: [PackageDraft(name: 'Maple', units: 30, priceCents: 2700)],
         ),
       );
       final t = DateTime.now();
@@ -112,6 +112,22 @@ void main() {
     router.push('/audit');
     await settle();
     expect(find.textContaining('−6 · Dañado'), findsOneWidget);
+
+    // Escanear la caja: muestra primero el precio de la caja.
+    final pack = (await tester.runAsync(() => db.watchProductDetail(id).first))!
+        .packages
+        .single;
+    router.push('/product/$id?package=${pack.id}');
+    await settle();
+    expect(find.text('Maple (30 unid.)'), findsOneWidget);
+    expect(find.text('Suelto: Bs 1,00'), findsOneWidget);
+
+    // Formulario con presentaciones abiertas.
+    router.push('/product/$id/edit');
+    await settle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+    await settle();
+    expect(find.text('Código de la caja o paquete'), findsOneWidget);
 
     router.push('/product/new');
     await settle();

@@ -300,9 +300,11 @@ extension AuditOps on AppDatabase {
         'La sección de "${p.name}" está eliminada. Restaure primero la sección.',
       );
     }
-    final code = p.barcode;
-    if (code != null) {
-      final other = await findByBarcode(code);
+    final packages = await (select(
+      productPackages,
+    )..where((x) => x.productId.equals(p.id) & x.deletedAt.isNull())).get();
+    for (final code in [?p.barcode, for (final x in packages) ?x.barcode]) {
+      final other = (await findByAnyBarcode(code))?.product;
       if (other != null && other.id != p.id) {
         throw DbValidationException(
           'El código $code ahora lo usa "${other.name}".',

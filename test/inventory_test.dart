@@ -233,6 +233,7 @@ void main() {
     // Dejar el archivo como lo tenía la versión anterior de la app.
     await d.customStatement('DROP TABLE stock_lots');
     await d.customStatement('DROP TABLE suppliers');
+    await d.customStatement('ALTER TABLE product_packages DROP COLUMN barcode');
     await d.customStatement('PRAGMA user_version = 3');
     await d.close();
 
@@ -243,5 +244,41 @@ void main() {
     expect((await d.productById(id))!.stock, 10);
     await d.close();
     await dir.delete(recursive: true);
+  });
+
+  test('lata y caja con códigos distintos llevan al mismo producto', () async {
+    Future<String> beer(String name, String code, List<PackageDraft> packs) =>
+        db.saveProduct(
+          ProductDraft(
+            sectionId: sectionId,
+            name: name,
+            priceCents: 1000,
+            barcode: code,
+            packages: packs,
+          ),
+        );
+    const box = PackageDraft(
+      name: 'Caja',
+      units: 24,
+      priceCents: 21600,
+      barcode: '222',
+    );
+    final id = await beer('Cerveza lata chica', '111', [box]);
+    final unit = (await db.findByAnyBarcode('111'))!;
+    expect((unit.product.id, unit.package), (id, null));
+    final pack = (await db.findByAnyBarcode('222'))!;
+    expect((pack.product.id, pack.package!.priceCents), (id, 21600));
+
+    // Otra medida es otro producto y no puede repetir ninguno de los códigos.
+    await expectLater(beer('Cerveza lata grande', '222', []), fails);
+    await expectLater(beer('Cerveza lata grande', '333', [box]), fails);
+    await expectLater(beer('Cerveza', '222', [box]), fails);
+    await beer('Cerveza lata grande', '333', []);
+
+    // En la papelera libera sus códigos y no vuelve si otro los tomó.
+    await db.deleteProduct(id);
+    expect(await db.findByAnyBarcode('222'), isNull);
+    await beer('Otra', '222', []);
+    await expectLater(db.restoreProduct(id), fails);
   });
 }

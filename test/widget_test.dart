@@ -52,7 +52,7 @@ void main() {
         name: 'Huevo',
         priceCents: 100,
         stock: 90,
-        packages: [(name: 'Maple', units: 30, priceCents: 2700)],
+        packages: [PackageDraft(name: 'Maple', units: 30, priceCents: 2700)],
         tiers: [(minQty: 12, unitPriceCents: 90)],
       ));
       final d = await db.watchProductDetail(id).first;
@@ -66,7 +66,7 @@ void main() {
         sectionId: section.id,
         name: 'Huevo',
         priceCents: 110,
-        packages: [(name: 'Maple', units: 30, priceCents: 2900)],
+        packages: [PackageDraft(name: 'Maple', units: 30, priceCents: 2900)],
       ));
       final d2 = await db.watchProductDetail(id).first;
       expect(d2!.product.priceCents, 110);

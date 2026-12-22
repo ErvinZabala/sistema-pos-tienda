@@ -48,12 +48,17 @@ final router = GoRouter(
     ),
     GoRoute(
       path: '/product/:id',
-      builder: (_, s) =>
-          ProductDetailScreen(productId: s.pathParameters['id']!),
+      builder: (_, s) => ProductDetailScreen(
+        productId: s.pathParameters['id']!,
+        packageId: s.uri.queryParameters['package'],
+      ),
     ),
     GoRoute(
       path: '/product/:id/stock-in',
-      builder: (_, s) => StockInScreen(productId: s.pathParameters['id']!),
+      builder: (_, s) => StockInScreen(
+        productId: s.pathParameters['id']!,
+        packageId: s.uri.queryParameters['package'],
+      ),
     ),
     GoRoute(
       path: '/product/:id/stock-adjust',
