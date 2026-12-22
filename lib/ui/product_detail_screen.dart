@@ -7,6 +7,7 @@ import '../core/money.dart';
 import '../data/db/database.dart';
 import '../data/photo_storage.dart';
 import '../data/providers.dart';
+import 'widgets/date_field.dart';
 import 'widgets/product_widgets.dart';
 
 /// Ficha del producto: lo más importante es el PRECIO, bien grande.
@@ -200,6 +201,11 @@ class _Detail extends ConsumerWidget {
                       ? 'Stock bajo'
                       : null,
                 ),
+                _StockActions(product: p),
+                _Lots(product: p, unitLabel: unitLabel),
+                const Divider(height: 32),
+                if (ref.watch(dbProvider).actor.canSeeCosts)
+                  _CostRow(product: p),
                 if (p.minStock != null)
                   _InfoRow(
                     icon: Icons.notifications_outlined,
@@ -255,6 +261,139 @@ class _Detail extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _StockActions extends StatelessWidget {
+  const _StockActions({required this.product});
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: FilledButton.tonalIcon(
+            icon: const Icon(Icons.add_box_outlined),
+            label: const Text('Entrada'),
+            onPressed: () => context.push('/product/${product.id}/stock-in'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(64, 52)),
+            icon: const Icon(Icons.tune),
+            label: const Text('Ajustar'),
+            onPressed: () =>
+                context.push('/product/${product.id}/stock-adjust'),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Lotes con existencias, en el orden en que conviene venderlos.
+class _Lots extends ConsumerWidget {
+  const _Lots({required this.product, required this.unitLabel});
+  final Product product;
+  final String unitLabel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lots = ref.watch(lotsProvider(product.id)).value ?? const [];
+    if (lots.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        Text(
+          lots.length == 1 ? 'Lote' : 'Lotes (venda primero el de arriba)',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        for (final l in lots)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              '${formatQty(l.lot.remainingQty)} $unitLabel · '
+              '${l.lot.expiresAt == null ? 'Sin fecha de vencimiento' : expiryText(l.lot.expiresAt!)}',
+              style: TextStyle(color: expiryColor(l.lot.expiresAt)),
+            ),
+            subtitle: Text(
+              [
+                if (l.lot.expiresAt != null)
+                  'Vence: ${formatDay(l.lot.expiresAt!)}',
+                'Entró: ${formatDay(l.lot.receivedAt)}',
+                if (l.supplierName != null) l.supplierName!,
+              ].join(' · '),
+            ),
+            trailing: PopupMenuButton<String>(
+              tooltip: 'Opciones del lote',
+              onSelected: (v) async {
+                final db = ref.read(dbProvider);
+                switch (v) {
+                  case 'date':
+                    final d = await pickExpiry(context, l.lot.expiresAt);
+                    if (d != null) await db.setLotExpiry(l.lot.id, d);
+                  case 'nodate':
+                    await db.setLotExpiry(l.lot.id, null);
+                  case 'remove':
+                    context.push(
+                      '/product/${product.id}/stock-adjust?lot=${l.lot.id}',
+                    );
+                }
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'date',
+                  child: Text('Cambiar vencimiento'),
+                ),
+                if (l.lot.expiresAt != null)
+                  const PopupMenuItem(
+                    value: 'nodate',
+                    child: Text('Quitar vencimiento'),
+                  ),
+                const PopupMenuItem(
+                  value: 'remove',
+                  child: Text('Dar de baja'),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Costo de la última compra y cuánto se gana con el precio actual.
+class _CostRow extends ConsumerWidget {
+  const _CostRow({required this.product});
+  final Product product;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lot = ref.watch(lastCostProvider(product.id)).value;
+    if (lot == null) return const SizedBox.shrink();
+    final cost = (lot.totalCostCents! / lot.initialQty).round();
+    final profit = product.priceCents - cost;
+    return Column(
+      children: [
+        _InfoRow(
+          icon: Icons.shopping_bag_outlined,
+          label: 'Último costo',
+          value: formatBs(cost),
+        ),
+        _InfoRow(
+          icon: Icons.savings_outlined,
+          label: 'Ganancia',
+          value: formatBs(profit),
+          highlight: profit <= 0,
+          note: profit <= 0 ? 'Revise el precio' : null,
+        ),
+      ],
     );
   }
 }

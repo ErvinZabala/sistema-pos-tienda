@@ -89,6 +89,34 @@ class PhotoFingerprints extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Proveedores de la tienda.
+class Suppliers extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  TextColumn get phone => text().nullable()();
+
+  /// Qué trae, qué días pasa, etc.
+  TextColumn get note => text().nullable()();
+}
+
+/// Lotes: cada entrada de mercadería, con su vencimiento y su costo.
+/// El stock de un producto es SIEMPRE la suma de `remainingQty` de sus lotes;
+/// `Products.stock` guarda ese total ya calculado para que las listas sean
+/// rápidas.
+class StockLots extends Table with SyncColumns {
+  TextColumn get productId => text().references(Products, #id)();
+  TextColumn get supplierId => text().nullable().references(Suppliers, #id)();
+  DateTimeColumn get receivedAt => dateTime()();
+
+  /// Último día en que se puede vender (null = no vence o no se sabe).
+  DateTimeColumn get expiresAt => dateTime().nullable()();
+  RealColumn get initialQty => real()();
+  RealColumn get remainingQty => real()();
+
+  /// Lo que se pagó por TODO el lote, en centavos. Se guarda el total y no
+  /// el costo por unidad para no perder centavos (30 huevos por Bs 22).
+  IntColumn get totalCostCents => integer().nullable()();
+}
+
 /// Qué se hizo, para el registro de movimientos.
 enum AuditAction {
   productCreated,
@@ -101,6 +129,12 @@ enum AuditAction {
   sectionDeleted,
   sectionRestored,
   reverted,
+  stockIn,
+  stockOut,
+  lotUpdated,
+  supplierCreated,
+  supplierUpdated,
+  supplierDeleted,
 }
 
 /// Registro de movimientos: quién hizo qué, cuándo, y cómo estaba antes.
@@ -114,7 +148,8 @@ class AuditEntries extends Table {
   TextColumn get actorRole => text()();
   TextColumn get action => textEnum<AuditAction>()();
 
-  /// 'product' o 'section'.
+  /// 'product', 'section', 'supplier' o 'stock' (en 'stock', `entityId` es
+  /// el producto y las copias guardan el movimiento, no el producto).
   TextColumn get entityType => text()();
   TextColumn get entityId => text()();
   TextColumn get targetName => text().named('entity_name')();

@@ -13,15 +13,27 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sections = ref.watch(sectionsProvider);
+    final alertCount = ref.watch(alertsProvider).value?.total ?? 0;
     return Scaffold(
       appBar: AppBar(
         title: const Text('🏪 $kStoreName'),
         actions: [
+          IconButton(
+            tooltip: 'Alertas',
+            onPressed: () => context.push('/alerts'),
+            icon: Badge.count(
+              count: alertCount,
+              isLabelVisible: alertCount > 0,
+              child: const Icon(Icons.notifications_outlined),
+            ),
+          ),
           PopupMenuButton<String>(
             onSelected: (v) {
               switch (v) {
                 case 'order':
                   showReorderSections(context, ref);
+                case 'suppliers':
+                  context.push('/suppliers');
                 case 'audit':
                   context.push('/audit');
                 case 'trash':
@@ -29,6 +41,14 @@ class HomeScreen extends ConsumerWidget {
               }
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'suppliers',
+                child: ListTile(
+                  leading: Icon(Icons.local_shipping_outlined),
+                  title: Text('Proveedores'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
               PopupMenuItem(
                 value: 'audit',
                 child: ListTile(

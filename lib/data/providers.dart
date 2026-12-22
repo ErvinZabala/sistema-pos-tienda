@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'db/audit.dart';
 import 'db/database.dart';
+import 'db/inventory.dart';
 
 export 'db/audit.dart';
+export 'db/inventory.dart';
 
 /// Base de datos única de la app.
 final dbProvider = Provider<AppDatabase>((ref) {
@@ -45,10 +47,29 @@ final searchProvider =
 
 enum AuditPeriod { today, week, month, all }
 
-enum AuditKind { all, prices, products, sections, deletions, reverts }
+enum AuditKind {
+  all,
+  prices,
+  stock,
+  products,
+  sections,
+  suppliers,
+  deletions,
+  reverts,
+}
 
 const _kindActions = <AuditKind, Set<AuditAction>>{
   AuditKind.prices: {AuditAction.priceChanged},
+  AuditKind.stock: {
+    AuditAction.stockIn,
+    AuditAction.stockOut,
+    AuditAction.lotUpdated,
+  },
+  AuditKind.suppliers: {
+    AuditAction.supplierCreated,
+    AuditAction.supplierUpdated,
+    AuditAction.supplierDeleted,
+  },
   AuditKind.products: {
     AuditAction.productCreated,
     AuditAction.productUpdated,
@@ -62,7 +83,11 @@ const _kindActions = <AuditKind, Set<AuditAction>>{
     AuditAction.sectionDeleted,
     AuditAction.sectionRestored,
   },
-  AuditKind.deletions: {AuditAction.productDeleted, AuditAction.sectionDeleted},
+  AuditKind.deletions: {
+    AuditAction.productDeleted,
+    AuditAction.sectionDeleted,
+    AuditAction.supplierDeleted,
+  },
   AuditKind.reverts: {AuditAction.reverted},
 };
 
@@ -114,4 +139,22 @@ final deletedProductsProvider = StreamProvider<List<Product>>(
 
 final deletedSectionsProvider = StreamProvider<List<Section>>(
   (ref) => ref.watch(dbProvider).watchDeletedSections(),
+);
+
+// ───────────────────────── Inventario y proveedores ─────────────────────────
+
+final lotsProvider = StreamProvider.family<List<LotView>, String>(
+  (ref, productId) => ref.watch(dbProvider).watchLots(productId),
+);
+
+final lastCostProvider = StreamProvider.family<StockLot?, String>(
+  (ref, productId) => ref.watch(dbProvider).watchLastCost(productId),
+);
+
+final alertsProvider = StreamProvider<StoreAlerts>(
+  (ref) => ref.watch(dbProvider).watchAlerts(),
+);
+
+final suppliersProvider = StreamProvider<List<Supplier>>(
+  (ref) => ref.watch(dbProvider).watchSuppliers(),
 );

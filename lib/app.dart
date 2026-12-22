@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/theme.dart';
+import 'ui/alerts_screen.dart';
 import 'ui/audit_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/identify_screen.dart';
@@ -10,6 +11,9 @@ import 'ui/product_form_screen.dart';
 import 'ui/scanner_screen.dart';
 import 'ui/search_screen.dart';
 import 'ui/section_screen.dart';
+import 'ui/stock_adjust_screen.dart';
+import 'ui/stock_in_screen.dart';
+import 'ui/suppliers_screen.dart';
 import 'ui/trash_screen.dart';
 
 final router = GoRouter(
@@ -27,6 +31,8 @@ final router = GoRouter(
     ),
     GoRoute(path: '/identify', builder: (_, _) => const IdentifyScreen()),
     GoRoute(path: '/audit', builder: (_, _) => const AuditScreen()),
+    GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
+    GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersScreen()),
     GoRoute(path: '/trash', builder: (_, _) => const TrashScreen()),
     GoRoute(
       path: '/section/:id',
@@ -44,6 +50,17 @@ final router = GoRouter(
       path: '/product/:id',
       builder: (_, s) =>
           ProductDetailScreen(productId: s.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/product/:id/stock-in',
+      builder: (_, s) => StockInScreen(productId: s.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/product/:id/stock-adjust',
+      builder: (_, s) => StockAdjustScreen(
+        productId: s.pathParameters['id']!,
+        lotId: s.uri.queryParameters['lot'],
+      ),
     ),
     GoRoute(
       path: '/product/:id/edit',

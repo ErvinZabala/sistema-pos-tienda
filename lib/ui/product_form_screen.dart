@@ -9,6 +9,7 @@ import '../data/photo_storage.dart';
 import '../data/product_recognizer.dart';
 import '../data/providers.dart';
 import 'photo_preview_screen.dart';
+import 'widgets/date_field.dart';
 import 'widgets/product_widgets.dart';
 
 const _maxPhotos = 3;
@@ -60,7 +61,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   final _presentation = TextEditingController();
   final _price = TextEditingController();
   final _barcode = TextEditingController();
-  final _stock = TextEditingController(text: '0');
+  final _stock = TextEditingController();
+  DateTime? _expiry;
   final _minStock = TextEditingController();
   final _location = TextEditingController();
   final _photos = <String>[];
@@ -114,7 +116,6 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         _presentation.text = p.presentation ?? '';
         _price.text = centsToInput(p.priceCents);
         _barcode.text = p.barcode ?? '';
-        _stock.text = formatQty(p.stock);
         _minStock.text = p.minStock == null ? '' : formatQty(p.minStock!);
         _location.text = p.location ?? '';
         _sectionId = p.sectionId;
@@ -216,6 +217,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               priceCents: parseBsToCents(_price.text)!,
               saleUnit: _saleUnit,
               stock: parseQty(_stock.text) ?? 0,
+              initialExpiry: _expiry,
               minStock: parseQty(_minStock.text),
               location: _location.text,
               photoPaths: _photos,
@@ -356,13 +358,17 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _sectionId,
               decoration: const InputDecoration(labelText: 'Sección *'),
               items: [
                 for (final s in _sections)
                   DropdownMenuItem(
                     value: s.id,
-                    child: Text('${s.icon} ${s.name}'),
+                    child: Text(
+                      '${s.icon} ${s.name}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
               ],
               onChanged: (v) => setState(() => _sectionId = v),
@@ -410,16 +416,26 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _stock,
-              keyboardType: decimalKb,
-              decoration: InputDecoration(
-                labelText: 'Stock actual',
-                suffixText: unitLabel,
+            // Al editar, el stock se cambia desde la ficha del producto
+            // (Entrada / Ajustar), para que quede anotado el motivo.
+            if (!_editing) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _stock,
+                keyboardType: decimalKb,
+                decoration: InputDecoration(
+                  labelText: '¿Cuánto hay ahora?',
+                  hintText: '0',
+                  suffixText: unitLabel,
+                ),
+                validator: _optionalQty,
               ),
-              validator: _optionalQty,
-            ),
+              const SizedBox(height: 12),
+              ExpiryField(
+                value: _expiry,
+                onChanged: (d) => setState(() => _expiry = d),
+              ),
+            ],
 
             // ── Más detalles ──
             const SizedBox(height: 8),

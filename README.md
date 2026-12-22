@@ -32,8 +32,8 @@ flutter run                   # con un celular Android conectado
 |---|---|---|
 | 1 | Secciones, productos, fotos, buscador, escáner, quitar fondo, identificar por foto | ✅ |
 | 2 | Prueba de reconocimiento por foto (15–20 productos reales) | 🔔 Pendiente: hacerla cuando haya productos cargados |
-| 3 | Registro de movimientos y control | 🚧 En curso |
-| 4 | Inventario por lotes y vencimientos | ⏳ |
+| 3 | Registro de movimientos y control | ✅ |
+| 4 | Inventario por lotes, vencimientos, alertas y proveedores | ✅ |
 | 5 | Ventas | ⏳ |
 | 6 | Sincronización sin internet | ⏳ |
 | 7 | Exportar / importar | ⏳ |

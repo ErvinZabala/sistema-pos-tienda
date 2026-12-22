@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import 'database.dart';
+import 'inventory.dart';
 
 /// Un cambio de precio en el historial de un producto.
 class PriceChange {
@@ -149,6 +150,27 @@ extension AuditOps on AppDatabase {
       await _writeProductRow(target, deleted: target.deletedAt != null);
       before = current.toJson();
       after = (await productById(e.entityId))!.toJson();
+    } else if (e.entityType == 'stock') {
+      (before, after) = await revertStockMovement(e);
+    } else if (e.entityType == 'supplier') {
+      final current = await supplierById(e.entityId);
+      if (current == null) {
+        throw DbValidationException('El proveedor ya no existe.');
+      }
+      _checkUnchangedSince(e, current.toJson(), _supplierFields);
+      final target = switch (e.action) {
+        AuditAction.supplierCreated => current.copyWith(
+          deletedAt: Value(DateTime.now()),
+        ),
+        _ => Supplier.fromJson(
+          decodeSnapshot(e.beforeJson)!,
+        ).copyWith(deletedAt: const Value(null)),
+      };
+      await (update(suppliers)..where((x) => x.id.equals(target.id))).write(
+        target.toCompanion(false).copyWith(updatedAt: Value(DateTime.now())),
+      );
+      before = current.toJson();
+      after = (await supplierById(e.entityId))!.toJson();
     } else {
       final current = await sectionById(e.entityId);
       if (current == null) {
@@ -187,11 +209,11 @@ extension AuditOps on AppDatabase {
     'barcode',
     'priceCents',
     'saleUnit',
-    'stock',
     'minStock',
     'location',
     'deletedAt',
   ];
+  static const _supplierFields = ['name', 'phone', 'note', 'deletedAt'];
   static const _sectionFields = ['name', 'icon', 'color', 'deletedAt'];
 
   /// Evita pisar cambios hechos DESPUÉS del movimiento que se revierte.
@@ -224,7 +246,9 @@ extension AuditOps on AppDatabase {
         return current.copyWith(deletedAt: const Value(null));
       default: // productUpdated / priceChanged
         final before = decodeSnapshot(e.beforeJson)!;
-        return Product.fromJson(before).copyWith(deletedAt: const Value(null));
+        // El stock no se toca: depende de los lotes, no de la ficha.
+        return Product.fromJson(before)
+            .copyWith(deletedAt: const Value(null), stock: current.stock);
     }
   }
 
@@ -249,7 +273,7 @@ extension AuditOps on AppDatabase {
     final now = DateTime.now();
     await (update(products)..where((x) => x.id.equals(p.id))).write(
       p
-          .toCompanion(true)
+          .toCompanion(false)
           .copyWith(
             updatedAt: Value(now),
             deletedAt: Value(deleted ? (p.deletedAt ?? now) : null),
@@ -261,7 +285,7 @@ extension AuditOps on AppDatabase {
     final now = DateTime.now();
     await (update(sections)..where((x) => x.id.equals(s.id))).write(
       s
-          .toCompanion(true)
+          .toCompanion(false)
           .copyWith(
             updatedAt: Value(now),
             deletedAt: Value(deleted ? (s.deletedAt ?? now) : null),

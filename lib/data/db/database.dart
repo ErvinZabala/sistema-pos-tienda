@@ -5,6 +5,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/text_utils.dart';
+import 'inventory.dart';
 import 'tables.dart';
 
 export 'tables.dart';
@@ -57,6 +58,7 @@ class ProductDraft {
     required this.priceCents,
     this.saleUnit = SaleUnit.unit,
     this.stock = 0,
+    this.initialExpiry,
     this.minStock,
     this.location,
     this.photoPaths = const [],
@@ -71,7 +73,13 @@ class ProductDraft {
   final String? barcode;
   final int priceCents;
   final SaleUnit saleUnit;
+
+  /// Stock inicial. Solo se usa al CREAR el producto (será su primer lote);
+  /// después el stock cambia con entradas y salidas, no editando la ficha.
   final double stock;
+
+  /// Vencimiento de ese primer lote.
+  final DateTime? initialExpiry;
   final double? minStock;
   final String? location;
 
@@ -89,6 +97,9 @@ class Actor {
 
   /// 'owner' (Dueña), 'manager' (Encargado) o 'helper' (Ayudante).
   final String role;
+
+  /// Costos, ganancias y proveedores: Dueña y Encargado, no el Ayudante.
+  bool get canSeeCosts => role != 'helper';
 
   static const owner = Actor(id: 'local-owner', name: 'Dueña', role: 'owner');
 }
@@ -110,6 +121,8 @@ class DbValidationException implements Exception {
     PriceTiers,
     PhotoFingerprints,
     AuditEntries,
+    Suppliers,
+    StockLots,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -117,7 +130,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'sistema_pos'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -147,6 +160,12 @@ class AppDatabase extends _$AppDatabase {
           'CREATE INDEX idx_audit_entity ON audit_entries (entity_id)',
         ),
       );
+      await m.createIndex(
+        Index(
+          'idx_lots_product',
+          'CREATE INDEX idx_lots_product ON stock_lots (product_id)',
+        ),
+      );
       await _seedSections();
     },
     onUpgrade: (m, from, to) async {
@@ -165,6 +184,32 @@ class AppDatabase extends _$AppDatabase {
             'CREATE INDEX idx_audit_entity ON audit_entries (entity_id)',
           ),
         );
+      }
+      if (from < 4) {
+        await m.createTable(suppliers);
+        await m.createTable(stockLots);
+        await m.createIndex(
+          Index(
+            'idx_lots_product',
+            'CREATE INDEX idx_lots_product ON stock_lots (product_id)',
+          ),
+        );
+        // El stock que ya estaba cargado pasa a ser el primer lote.
+        final rows = await customSelect(
+          'SELECT id, stock, created_at FROM products WHERE stock > 0',
+        ).get();
+        for (final r in rows) {
+          final qty = r.read<double>('stock');
+          await into(stockLots).insert(
+            StockLotsCompanion.insert(
+              id: newId(),
+              productId: r.read<String>('id'),
+              receivedAt: r.read<DateTime>('created_at'),
+              initialQty: qty,
+              remainingQty: qty,
+            ),
+          );
+        }
       }
     },
     beforeOpen: (details) async {
@@ -532,7 +577,6 @@ class AppDatabase extends _$AppDatabase {
         barcode: Value(barcode),
         priceCents: Value(d.priceCents),
         saleUnit: Value(d.saleUnit),
-        stock: Value(d.stock),
         minStock: Value(d.minStock),
         location: Value(_clean(d.location)),
         searchText: Value(
@@ -617,6 +661,13 @@ class AppDatabase extends _$AppDatabase {
           entityName: name,
           after: after.toJson(),
         );
+        if (d.stock > 0) {
+          await receiveStock(
+            productId: id,
+            qty: d.stock,
+            expiresAt: d.initialExpiry,
+          );
+        }
       } else {
         await writeAudit(
           action: before.priceCents != after.priceCents

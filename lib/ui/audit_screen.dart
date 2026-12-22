@@ -46,8 +46,10 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
             label: (k) => switch (k) {
               AuditKind.all => 'Todos',
               AuditKind.prices => '💲 Precios',
+              AuditKind.stock => '📦 Stock',
               AuditKind.products => 'Productos',
               AuditKind.sections => 'Secciones',
+              AuditKind.suppliers => 'Proveedores',
               AuditKind.deletions => '🗑️ Eliminados',
               AuditKind.reverts => '↩️ Revertidos',
             },
@@ -347,6 +349,12 @@ String actionEmoji(AuditAction a) => switch (a) {
   AuditAction.productDeleted || AuditAction.sectionDeleted => '🗑️',
   AuditAction.productRestored || AuditAction.sectionRestored => '♻️',
   AuditAction.reverted => '↩️',
+  AuditAction.stockIn => '📥',
+  AuditAction.stockOut => '📤',
+  AuditAction.lotUpdated => '📅',
+  AuditAction.supplierCreated ||
+  AuditAction.supplierUpdated ||
+  AuditAction.supplierDeleted => '🚚',
 };
 
 String actionLabel(AuditAction a) => switch (a) {
@@ -360,6 +368,12 @@ String actionLabel(AuditAction a) => switch (a) {
   AuditAction.sectionDeleted => 'Sección eliminada',
   AuditAction.sectionRestored => 'Sección restaurada',
   AuditAction.reverted => 'Revertido',
+  AuditAction.stockIn => 'Entrada',
+  AuditAction.stockOut => 'Salida',
+  AuditAction.lotUpdated => 'Vencimiento cambiado',
+  AuditAction.supplierCreated => 'Proveedor nuevo',
+  AuditAction.supplierUpdated => 'Proveedor editado',
+  AuditAction.supplierDeleted => 'Proveedor eliminado',
 };
 
 /// Línea corta debajo del título (por ejemplo "Bs 18,00 → Bs 19,00").
@@ -374,7 +388,18 @@ String? auditSummary(AuditEntry e) {
       return 'Precio ${formatBs(to)}';
     }
   }
+  if (e.action == AuditAction.stockIn || e.action == AuditAction.stockOut) {
+    final cost = a?['totalCostCents'] as int?;
+    return [
+      '${e.action == AuditAction.stockIn ? '+' : '−'}'
+          '${formatQty((a!['qty'] as num).toDouble())}',
+      if (a['reason'] != null) '${a['reason']}',
+      if (a['supplier'] != null) '${a['supplier']}',
+      if (cost != null) 'costó ${formatBs(cost)}',
+    ].join(' · ');
+  }
   if (e.action == AuditAction.productUpdated ||
+      e.action == AuditAction.supplierUpdated ||
       e.action == AuditAction.sectionUpdated ||
       e.action == AuditAction.reverted) {
     final n = auditChanges(e, const {}).length;
@@ -384,16 +409,26 @@ String? auditSummary(AuditEntry e) {
 }
 
 String revertExplanation(AuditEntry e) {
-  final isProduct = e.entityType == 'product';
-  final what = isProduct ? 'el producto' : 'la sección';
-  final whatCap = isProduct ? 'El producto' : 'La sección';
+  final (what, whatCap) = switch (e.entityType) {
+    'product' => ('el producto', 'El producto'),
+    'supplier' => ('el proveedor', 'El proveedor'),
+    _ => ('la sección', 'La sección'),
+  };
   return switch (e.action) {
     AuditAction.productCreated ||
     AuditAction.sectionCreated ||
     AuditAction.productRestored ||
     AuditAction.sectionRestored =>
       'Se enviará $what "${e.targetName}" a la papelera.',
+    AuditAction.stockIn =>
+      'Se quitará esta entrada del stock de "${e.targetName}".',
+    AuditAction.stockOut =>
+      'Lo que salió volverá al stock de "${e.targetName}".',
+    AuditAction.lotUpdated =>
+      'El lote de "${e.targetName}" volverá a su vencimiento anterior.',
+    AuditAction.supplierCreated => 'Se quitará $what "${e.targetName}".',
     AuditAction.productDeleted ||
+    AuditAction.supplierDeleted ||
     AuditAction.sectionDeleted => 'Se recuperará $what "${e.targetName}".',
     _ =>
       '$whatCap "${e.targetName}" volverá a quedar como estaba antes de este cambio.',
@@ -421,6 +456,15 @@ const _productLabels = {
   'deletedAt': 'Estado',
 };
 
+const _supplierLabels = {
+  'name': 'Nombre',
+  'phone': 'Teléfono',
+  'note': 'Nota',
+  'deletedAt': 'Estado',
+};
+
+const _stockLabels = {'stock': 'Stock', 'expiresAt': 'Vence'};
+
 const _sectionLabels = {
   'name': 'Nombre',
   'icon': 'Ícono',
@@ -432,7 +476,12 @@ const _sectionLabels = {
 List<FieldChange> auditChanges(AuditEntry e, Map<String, String> sectionNames) {
   final b = decodeSnapshot(e.beforeJson) ?? const {};
   final a = decodeSnapshot(e.afterJson) ?? const {};
-  final labels = e.entityType == 'product' ? _productLabels : _sectionLabels;
+  final labels = switch (e.entityType) {
+    'product' => _productLabels,
+    'stock' => _stockLabels,
+    'supplier' => _supplierLabels,
+    _ => _sectionLabels,
+  };
   final out = <FieldChange>[];
   final creating = e.beforeJson == null;
   for (final MapEntry(key: k, value: label) in labels.entries) {
@@ -450,13 +499,18 @@ List<FieldChange> auditChanges(AuditEntry e, Map<String, String> sectionNames) {
       continue;
     }
     if (bv == av && !creating) continue;
-    if (creating && av == null) continue;
+    // El stock inicial tiene su propio movimiento (Entrada).
+    if (creating && (av == null || k == 'stock')) continue;
     String? fmt(Object? v) {
       if (v == null) return null;
       return switch (k) {
         'priceCents' => formatBs(v as int),
         'stock' || 'minStock' => formatQty((v as num).toDouble()),
-        'saleUnit' => v == 'kg' ? 'Kilo' : 'Unidad',
+        'saleUnit' => v == SaleUnit.kg.index ? 'Kilo' : 'Unidad',
+        'expiresAt' => DateFormat(
+          'd MMM yyyy',
+          'es',
+        ).format(DateTime.fromMillisecondsSinceEpoch(v as int)),
         'sectionId' => sectionNames[v] ?? '(sección)',
         'color' => '●',
         _ => '$v',
