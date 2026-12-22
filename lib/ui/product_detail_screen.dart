@@ -7,6 +7,7 @@ import '../core/money.dart';
 import '../data/db/database.dart';
 import '../data/photo_storage.dart';
 import '../data/providers.dart';
+import 'widgets/cart_actions.dart';
 import 'widgets/date_field.dart';
 import 'widgets/product_widgets.dart';
 
@@ -209,6 +210,24 @@ class _Detail extends ConsumerWidget {
                       ),
                     ),
                 ],
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.add_shopping_cart),
+                    label: const Text('Agregar a la venta'),
+                    onPressed: () async {
+                      if (scanned != null) {
+                        await ref
+                            .read(cartProvider.notifier)
+                            .add(p.id, packageId: scanned.id);
+                      } else if (!await addToCart(context, ref, p.id)) {
+                        return;
+                      }
+                      if (context.mounted) context.push('/sale');
+                    },
+                  ),
+                ),
                 const Divider(height: 32),
                 _InfoRow(
                   icon: Icons.warehouse_outlined,

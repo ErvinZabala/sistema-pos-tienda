@@ -231,6 +231,8 @@ void main() {
       ),
     );
     // Dejar el archivo como lo tenía la versión anterior de la app.
+    await d.customStatement('DROP TABLE sale_items');
+    await d.customStatement('DROP TABLE sales');
     await d.customStatement('DROP TABLE stock_lots');
     await d.customStatement('DROP TABLE suppliers');
     await d.customStatement('ALTER TABLE product_packages DROP COLUMN barcode');

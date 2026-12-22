@@ -137,6 +137,8 @@ class DbValidationException implements Exception {
     AuditEntries,
     Suppliers,
     StockLots,
+    Sales,
+    SaleItems,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -144,7 +146,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'sistema_pos'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -180,6 +182,15 @@ class AppDatabase extends _$AppDatabase {
           'CREATE INDEX idx_lots_product ON stock_lots (product_id)',
         ),
       );
+      await m.createIndex(
+        Index('idx_sales_at', 'CREATE INDEX idx_sales_at ON sales (sold_at)'),
+      );
+      await m.createIndex(
+        Index(
+          'idx_sale_items_sale',
+          'CREATE INDEX idx_sale_items_sale ON sale_items (sale_id)',
+        ),
+      );
       await _seedSections();
     },
     onUpgrade: (m, from, to) async {
@@ -196,6 +207,19 @@ class AppDatabase extends _$AppDatabase {
           Index(
             'idx_audit_entity',
             'CREATE INDEX idx_audit_entity ON audit_entries (entity_id)',
+          ),
+        );
+      }
+      if (from < 6) {
+        await m.createTable(sales);
+        await m.createTable(saleItems);
+        await m.createIndex(
+          Index('idx_sales_at', 'CREATE INDEX idx_sales_at ON sales (sold_at)'),
+        );
+        await m.createIndex(
+          Index(
+            'idx_sale_items_sale',
+            'CREATE INDEX idx_sale_items_sale ON sale_items (sale_id)',
           ),
         );
       }

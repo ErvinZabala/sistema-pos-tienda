@@ -34,7 +34,7 @@ flutter run                   # con un celular Android conectado
 | 2 | Prueba de reconocimiento por foto (15–20 productos reales) | 🔔 Pendiente: hacerla cuando haya productos cargados |
 | 3 | Registro de movimientos y control | ✅ |
 | 4 | Inventario por lotes, vencimientos, alertas y proveedores | ✅ |
-| 5 | Ventas | ⏳ |
+| 5 | Ventas: carrito, cobro, historial y resumen del día (el PIN de ayudantes va con la etapa 6) | ✅ |
 | 6 | Sincronización sin internet | ⏳ |
 | 7 | Exportar / importar | ⏳ |
 | 8 | Reconocimiento por foto completo | ⏳ |

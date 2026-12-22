@@ -3,13 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
+import 'widgets/cart_actions.dart';
 import 'widgets/product_widgets.dart';
 
 /// Búsqueda mientras se escribe. Sin tildes ni mayúsculas:
 /// "jabon" encuentra "Jabón Bolívar".
 class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({super.key, this.sectionId});
+  const SearchScreen({super.key, this.sectionId, this.forSale = false});
   final String? sectionId;
+
+  /// Buscar para vender: tocar un producto lo agrega a la venta.
+  final bool forSale;
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -23,6 +27,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _sell(String productId) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final added = await addToCart(context, ref, productId);
+    if (added && mounted) context.pop();
   }
 
   @override
@@ -72,16 +82,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 _query = '';
               }),
             ),
-          IconButton(
-            tooltip: 'Identificar por foto',
-            icon: const Icon(Icons.photo_camera),
-            onPressed: () => context.pushReplacement('/identify'),
-          ),
-          IconButton(
-            tooltip: 'Escanear código',
-            icon: const Icon(Icons.qr_code_scanner),
-            onPressed: () => context.pushReplacement('/scan'),
-          ),
+          if (!widget.forSale) ...[
+            IconButton(
+              tooltip: 'Identificar por foto',
+              icon: const Icon(Icons.photo_camera),
+              onPressed: () => context.pushReplacement('/identify'),
+            ),
+            IconButton(
+              tooltip: 'Escanear código',
+              icon: const Icon(Icons.qr_code_scanner),
+              onPressed: () => context.pushReplacement('/scan'),
+            ),
+          ],
         ],
       ),
       body: !hasQuery
@@ -105,6 +117,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       itemBuilder: (_, i) => ProductTile(
                         items[i],
                         showSection: widget.sectionId == null,
+                        onTap: widget.forSale
+                            ? () => _sell(items[i].product.id)
+                            : null,
                       ),
                     ),
             ),

@@ -120,6 +120,41 @@ class StockLots extends Table with SyncColumns {
   IntColumn get totalCostCents => integer().nullable()();
 }
 
+enum PaymentMethod { cash, qr }
+
+/// Ventas. Una venta anulada no se borra: queda marcada con `voidedAt`.
+class Sales extends Table with SyncColumns {
+  DateTimeColumn get soldAt => dateTime()();
+  TextColumn get sellerId => text()();
+  TextColumn get sellerName => text()();
+  IntColumn get totalCents => integer()();
+  TextColumn get payment => textEnum<PaymentMethod>()();
+
+  /// Con cuánto pagó (null = justo, o pago por QR).
+  IntColumn get receivedCents => integer().nullable()();
+  DateTimeColumn get voidedAt => dateTime().nullable()();
+  TextColumn get voidedByName => text().nullable()();
+}
+
+/// Productos de una venta. Guarda nombre y precio de ese momento, para que
+/// el historial no cambie si después se edita el producto.
+class SaleItems extends Table with SyncColumns {
+  TextColumn get saleId => text().references(Sales, #id)();
+  TextColumn get productId => text().references(Products, #id)();
+  TextColumn get productName => text()();
+  TextColumn get packageName => text().nullable()();
+  BoolColumn get isKg => boolean().withDefault(const Constant(false))();
+  RealColumn get qty => real()();
+  IntColumn get unitPriceCents => integer()();
+  IntColumn get totalCents => integer()();
+
+  /// Lo que costó esa mercadería (null si algún lote no tiene costo).
+  IntColumn get costCents => integer().nullable()();
+
+  /// De qué lotes salió, para devolverlo si se anula: [{lotId, qty}].
+  TextColumn get lotsJson => text().withDefault(const Constant('[]'))();
+}
+
 /// Qué se hizo, para el registro de movimientos.
 enum AuditAction {
   productCreated,
@@ -138,6 +173,7 @@ enum AuditAction {
   supplierCreated,
   supplierUpdated,
   supplierDeleted,
+  saleVoided,
 }
 
 /// Registro de movimientos: quién hizo qué, cuándo, y cómo estaba antes.

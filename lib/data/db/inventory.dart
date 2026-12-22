@@ -249,15 +249,7 @@ extension InventoryOps on AppDatabase {
       );
     }
 
-    var left = q;
-    final parts = <Map<String, dynamic>>[];
-    for (final l in lots) {
-      if (left <= 0) break;
-      final take = left < l.remainingQty ? left : l.remainingQty;
-      await _setRemaining(l.id, l.remainingQty - take);
-      parts.add({'lotId': l.id, 'qty': take});
-      left = _round(left - take);
-    }
+    final parts = await _takeFrom(lots, q);
     final stock = await _refreshStock(productId);
     await writeAudit(
       action: AuditAction.stockOut,
@@ -268,6 +260,70 @@ extension InventoryOps on AppDatabase {
       after: {'stock': stock, 'qty': q, 'reason': reason, 'parts': parts},
     );
   });
+
+  /// Descuenta [qty] de [lots] en orden. Devuelve cuánto salió de cada uno.
+  Future<List<Map<String, dynamic>>> _takeFrom(
+    List<StockLot> lots,
+    double qty,
+  ) async {
+    var left = qty;
+    final parts = <Map<String, dynamic>>[];
+    for (final l in lots) {
+      if (left <= 0) break;
+      final take = left < l.remainingQty ? left : l.remainingQty;
+      await _setRemaining(l.id, l.remainingQty - take);
+      parts.add({'lotId': l.id, 'qty': take});
+      left = _round(left - take);
+    }
+    return parts;
+  }
+
+  /// Descuenta una venta. Si no alcanza, saca lo que haya: el producto ya
+  /// está en manos del cliente aunque el stock anotado diga otra cosa.
+  /// El costo es null si falta el de algún lote o si no alcanzó el stock.
+  Future<({List<Map<String, dynamic>> parts, int? costCents})> consumeForSale(
+    String productId,
+    double qty,
+  ) async {
+    final q = _round(qty);
+    final query = select(stockLots)
+      ..where((_) => _available(productId))
+      ..orderBy([for (final o in _useOrder) (_) => o]);
+    final lots = await query.get();
+    final parts = await _takeFrom(lots, q);
+    await _refreshStock(productId);
+
+    final byId = {for (final l in lots) l.id: l};
+    var taken = 0.0, cost = 0.0;
+    var known = true;
+    for (final part in parts) {
+      final lot = byId[part['lotId']]!;
+      final n = part['qty'] as double;
+      taken += n;
+      if (lot.totalCostCents == null) {
+        known = false;
+      } else {
+        cost += lot.totalCostCents! * n / lot.initialQty;
+      }
+    }
+    known = known && _round(taken) == q;
+    return (parts: parts, costCents: known ? cost.round() : null);
+  }
+
+  /// Devuelve a sus lotes lo que se había sacado.
+  Future<void> returnToLots(String productId, List<dynamic> parts) async {
+    for (final part in parts.cast<Map>()) {
+      final lot = await lotById(part['lotId'] as String);
+      if (lot == null || lot.deletedAt != null) {
+        throw DbValidationException('Uno de los lotes ya no existe.');
+      }
+      await _setRemaining(
+        lot.id,
+        lot.remainingQty + (part['qty'] as num).toDouble(),
+      );
+    }
+    await _refreshStock(productId);
+  }
 
   /// Conteo: deja el stock en lo que realmente hay en el estante.
   Future<void> setCountedStock(String productId, double counted) =>
@@ -358,16 +414,7 @@ extension InventoryOps on AppDatabase {
         StockLotsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
     } else {
-      for (final part in (after['parts'] as List).cast<Map>()) {
-        final lot = await lotById(part['lotId'] as String);
-        if (lot == null || lot.deletedAt != null) {
-          throw DbValidationException('Uno de los lotes ya no existe.');
-        }
-        await _setRemaining(
-          lot.id,
-          lot.remainingQty + (part['qty'] as num).toDouble(),
-        );
-      }
+      await returnToLots(e.entityId, after['parts'] as List);
     }
     final stock = await _refreshStock(e.entityId);
     return ({'stock': p.stock}, {'stock': stock});

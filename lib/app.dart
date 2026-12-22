@@ -4,10 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'core/theme.dart';
 import 'ui/alerts_screen.dart';
 import 'ui/audit_screen.dart';
+import 'ui/charge_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/identify_screen.dart';
 import 'ui/product_detail_screen.dart';
 import 'ui/product_form_screen.dart';
+import 'ui/sale_screen.dart';
+import 'ui/sales_screen.dart';
 import 'ui/scanner_screen.dart';
 import 'ui/search_screen.dart';
 import 'ui/section_screen.dart';
@@ -21,16 +24,27 @@ final router = GoRouter(
     GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
     GoRoute(
       path: '/search',
-      builder: (_, s) =>
-          SearchScreen(sectionId: s.uri.queryParameters['section']),
+      builder: (_, s) => SearchScreen(
+        sectionId: s.uri.queryParameters['section'],
+        forSale: s.uri.queryParameters['mode'] == 'sale',
+      ),
     ),
     GoRoute(
       path: '/scan',
-      builder: (_, s) =>
-          ScannerScreen(pickOnly: s.uri.queryParameters['mode'] == 'pick'),
+      builder: (_, s) => ScannerScreen(
+        pickOnly: s.uri.queryParameters['mode'] == 'pick',
+        forSale: s.uri.queryParameters['mode'] == 'sale',
+      ),
     ),
     GoRoute(path: '/identify', builder: (_, _) => const IdentifyScreen()),
     GoRoute(path: '/audit', builder: (_, _) => const AuditScreen()),
+    GoRoute(path: '/sale', builder: (_, _) => const SaleScreen()),
+    GoRoute(path: '/sale/charge', builder: (_, _) => const ChargeScreen()),
+    GoRoute(path: '/sales', builder: (_, _) => const SalesScreen()),
+    GoRoute(
+      path: '/sales/:id',
+      builder: (_, s) => SaleDetailScreen(saleId: s.pathParameters['id']!),
+    ),
     GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
     GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersScreen()),
     GoRoute(path: '/trash', builder: (_, _) => const TrashScreen()),

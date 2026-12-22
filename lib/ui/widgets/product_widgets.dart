@@ -47,8 +47,16 @@ class PhotoThumb extends StatelessWidget {
 
 /// Fila de producto en una lista: foto, nombre, presentación y precio grande.
 class ProductTile extends StatelessWidget {
-  const ProductTile(this.item, {super.key, this.showSection = false});
+  const ProductTile(
+    this.item, {
+    super.key,
+    this.showSection = false,
+    this.onTap,
+  });
   final ProductListItem item;
+
+  /// Por defecto abre la ficha del producto.
+  final VoidCallback? onTap;
   final bool showSection;
 
   @override
@@ -82,7 +90,7 @@ class ProductTile extends StatelessWidget {
           color: theme.colorScheme.primary,
         ),
       ),
-      onTap: () => context.push('/product/${p.id}'),
+      onTap: onTap ?? () => context.push('/product/${p.id}'),
     );
   }
 }

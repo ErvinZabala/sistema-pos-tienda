@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'db/audit.dart';
 import 'db/database.dart';
 import 'db/inventory.dart';
+import 'db/sales.dart';
 
 export 'db/audit.dart';
 export 'db/inventory.dart';
+export 'db/sales.dart';
 
 /// Base de datos única de la app.
 final dbProvider = Provider<AppDatabase>((ref) {
@@ -87,6 +89,7 @@ const _kindActions = <AuditKind, Set<AuditAction>>{
     AuditAction.productDeleted,
     AuditAction.sectionDeleted,
     AuditAction.supplierDeleted,
+    AuditAction.saleVoided,
   },
   AuditKind.reverts: {AuditAction.reverted},
 };
@@ -157,4 +160,61 @@ final alertsProvider = StreamProvider<StoreAlerts>(
 
 final suppliersProvider = StreamProvider<List<Supplier>>(
   (ref) => ref.watch(dbProvider).watchSuppliers(),
+);
+
+// ───────────────────────── Ventas ─────────────────────────
+
+/// Carrito de la venta en curso. Se conserva al cambiar de pantalla.
+class CartNotifier extends Notifier<List<SaleLine>> {
+  @override
+  List<SaleLine> build() => const [];
+
+  int _indexOf(String productId, String? packageId) => state.indexWhere(
+    (l) => l.product.id == productId && l.package?.id == packageId,
+  );
+
+  /// Agrega uno; si ya estaba en el carrito, suma.
+  Future<SaleLine?> add(String productId, {String? packageId}) async {
+    final d = await ref.read(dbProvider).watchProductDetail(productId).first;
+    if (d == null) return null;
+    final package = d.packages.where((p) => p.id == packageId).firstOrNull;
+    final i = _indexOf(productId, package?.id);
+    final line = SaleLine(
+      product: d.product,
+      package: package,
+      tiers: d.tiers,
+      qty: i < 0 ? 1 : state[i].qty + 1,
+    );
+    state = i < 0
+        ? [...state, line]
+        : [...state.take(i), line, ...state.skip(i + 1)];
+    return line;
+  }
+
+  /// Cambia la cantidad; con 0 quita la línea.
+  void setQty(SaleLine line, double qty) {
+    final i = _indexOf(line.product.id, line.package?.id);
+    if (i < 0) return;
+    state = [
+      ...state.take(i),
+      if (qty > 0) line.withQty(qty),
+      ...state.skip(i + 1),
+    ];
+  }
+
+  void clear() => state = const [];
+}
+
+final cartProvider = NotifierProvider<CartNotifier, List<SaleLine>>(
+  CartNotifier.new,
+);
+
+int cartTotal(List<SaleLine> cart) => cart.fold(0, (a, l) => a + l.totalCents);
+
+final salesDayProvider = StreamProvider.autoDispose.family<SalesDay, DateTime>(
+  (ref, day) => ref.watch(dbProvider).watchSalesDay(day),
+);
+
+final saleProvider = StreamProvider.autoDispose.family<SaleWithItems?, String>(
+  (ref, id) => ref.watch(dbProvider).watchSale(id),
 );

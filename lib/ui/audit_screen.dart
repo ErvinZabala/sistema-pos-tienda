@@ -50,7 +50,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
               AuditKind.products => 'Productos',
               AuditKind.sections => 'Secciones',
               AuditKind.suppliers => 'Proveedores',
-              AuditKind.deletions => '🗑️ Eliminados',
+              AuditKind.deletions => '🗑️ Eliminados y anulados',
               AuditKind.reverts => '↩️ Revertidos',
             },
             onChanged: (k) => setState(() => _kind = k),
@@ -355,6 +355,7 @@ String actionEmoji(AuditAction a) => switch (a) {
   AuditAction.supplierCreated ||
   AuditAction.supplierUpdated ||
   AuditAction.supplierDeleted => '🚚',
+  AuditAction.saleVoided => '🚫',
 };
 
 String actionLabel(AuditAction a) => switch (a) {
@@ -374,6 +375,7 @@ String actionLabel(AuditAction a) => switch (a) {
   AuditAction.supplierCreated => 'Proveedor nuevo',
   AuditAction.supplierUpdated => 'Proveedor editado',
   AuditAction.supplierDeleted => 'Proveedor eliminado',
+  AuditAction.saleVoided => 'Venta anulada',
 };
 
 /// Línea corta debajo del título (por ejemplo "Bs 18,00 → Bs 19,00").
@@ -387,6 +389,9 @@ String? auditSummary(AuditEntry e) {
     if (e.action == AuditAction.productCreated && to != null) {
       return 'Precio ${formatBs(to)}';
     }
+  }
+  if (e.action == AuditAction.saleVoided) {
+    return 'Era de ${formatBs(a!['totalCents'] as int)}';
   }
   if (e.action == AuditAction.stockIn || e.action == AuditAction.stockOut) {
     final cost = a?['totalCostCents'] as int?;
@@ -480,6 +485,7 @@ List<FieldChange> auditChanges(AuditEntry e, Map<String, String> sectionNames) {
     'product' => _productLabels,
     'stock' => _stockLabels,
     'supplier' => _supplierLabels,
+    'sale' => const <String, String>{},
     _ => _sectionLabels,
   };
   final out = <FieldChange>[];

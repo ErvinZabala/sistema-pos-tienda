@@ -129,7 +129,9 @@ extension AuditOps on AppDatabase {
   /// Si un movimiento se puede revertir (no fue revertido y no es una
   /// reversión).
   bool canRevert(AuditEntry e) =>
-      e.revertedBy == null && e.action != AuditAction.reverted;
+      e.revertedBy == null &&
+      e.action != AuditAction.reverted &&
+      e.action != AuditAction.saleVoided;
 
   /// Deshace el movimiento [e]: deja el producto o la sección como estaba
   /// antes. Si hubo cambios posteriores, hay que revertir primero esos.

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/money.dart';
 import '../core/theme.dart';
 import '../data/providers.dart';
 import 'section_form.dart';
@@ -13,6 +14,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sections = ref.watch(sectionsProvider);
+    final cart = ref.watch(cartProvider);
     final alertCount = ref.watch(alertsProvider).value?.total ?? 0;
     return Scaffold(
       appBar: AppBar(
@@ -32,6 +34,8 @@ class HomeScreen extends ConsumerWidget {
               switch (v) {
                 case 'order':
                   showReorderSections(context, ref);
+                case 'sales':
+                  context.push('/sales');
                 case 'suppliers':
                   context.push('/suppliers');
                 case 'audit':
@@ -41,6 +45,14 @@ class HomeScreen extends ConsumerWidget {
               }
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'sales',
+                child: ListTile(
+                  leading: Icon(Icons.receipt_long_outlined),
+                  title: Text('Ventas del día'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
               PopupMenuItem(
                 value: 'suppliers',
                 child: ListTile(
@@ -162,6 +174,18 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: FilledButton.icon(
+          onPressed: () => context.push('/sale'),
+          icon: const Icon(Icons.shopping_cart_outlined),
+          label: Text(
+            cart.isEmpty
+                ? 'Vender'
+                : 'Seguir venta · ${formatBs(cartTotal(cart))}',
+          ),
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showSectionForm(context),
