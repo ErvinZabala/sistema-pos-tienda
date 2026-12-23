@@ -46,6 +46,15 @@ class ProductDetail {
   final List<PriceTier> tiers;
 }
 
+extension ProductNames on Product {
+  /// Nombre con el tamaño ("Coca-Cola 2 L"): los tamaños de un producto
+  /// comparten el nombre, y sin esto no se distinguen en una lista.
+  String get fullName => _fullName(name, presentation);
+}
+
+String _fullName(String name, String? size) =>
+    [name, size?.trim() ?? ''].where((t) => t.isNotEmpty).join(' ');
+
 /// Presentación tal como llega del formulario (caja, paquete, maple...).
 class PackageDraft {
   const PackageDraft({
@@ -146,7 +155,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'sistema_pos'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -251,6 +260,14 @@ class AppDatabase extends _$AppDatabase {
             ),
           );
         }
+      }
+      if (from < 7) {
+        await m.addColumn(products, products.tracksStock);
+        await customStatement(
+          'UPDATE products SET tracks_stock = 1 WHERE EXISTS '
+          '(SELECT 1 FROM stock_lots l '
+          'WHERE l.product_id = products.id AND l.deleted_at IS NULL)',
+        );
       }
     },
     beforeOpen: (details) async {
@@ -512,6 +529,21 @@ class AppDatabase extends _$AppDatabase {
     r.readTable(sections).name,
   );
 
+  /// Todos los tamaños de un mismo producto, del más barato al más caro.
+  Stream<List<Product>> watchFamily(String name, String? brand) {
+    final key = familyKey(name, brand);
+    return (select(products)
+          ..where((p) => p.deletedAt.isNull())
+          ..orderBy([(p) => OrderingTerm.asc(p.priceCents)]))
+        .watch()
+        .map(
+          (all) => [
+            for (final p in all)
+              if (familyKey(p.name, p.brand) == key) p,
+          ],
+        );
+  }
+
   Stream<List<ProductListItem>> watchProductsInSection(String sectionId) {
     final q = _productListQuery()
       ..where(products.sectionId.equals(sectionId))
@@ -734,7 +766,7 @@ class AppDatabase extends _$AppDatabase {
           action: AuditAction.productCreated,
           entityType: 'product',
           entityId: id,
-          entityName: name,
+          entityName: _fullName(name, d.presentation),
           after: after.toJson(),
         );
         if (d.stock > 0) {
@@ -751,7 +783,7 @@ class AppDatabase extends _$AppDatabase {
               : AuditAction.productUpdated,
           entityType: 'product',
           entityId: id,
-          entityName: name,
+          entityName: _fullName(name, d.presentation),
           before: before.toJson(),
           after: after.toJson(),
         );
@@ -773,7 +805,7 @@ class AppDatabase extends _$AppDatabase {
           action: AuditAction.productDeleted,
           entityType: 'product',
           entityId: id,
-          entityName: before.name,
+          entityName: before.fullName,
           before: before.toJson(),
           after: (await productById(id))!.toJson(),
         );

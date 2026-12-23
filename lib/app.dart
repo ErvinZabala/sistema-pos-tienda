@@ -36,7 +36,11 @@ final router = GoRouter(
         forSale: s.uri.queryParameters['mode'] == 'sale',
       ),
     ),
-    GoRoute(path: '/identify', builder: (_, _) => const IdentifyScreen()),
+    GoRoute(
+      path: '/identify',
+      builder: (_, s) =>
+          IdentifyScreen(forSale: s.uri.queryParameters['mode'] == 'sale'),
+    ),
     GoRoute(path: '/audit', builder: (_, _) => const AuditScreen()),
     GoRoute(path: '/sale', builder: (_, _) => const SaleScreen()),
     GoRoute(path: '/sale/charge', builder: (_, _) => const ChargeScreen()),
@@ -58,6 +62,8 @@ final router = GoRouter(
       builder: (_, s) => ProductFormScreen(
         initialSectionId: s.uri.queryParameters['section'],
         initialBarcode: s.uri.queryParameters['barcode'],
+        initialPhoto: s.uri.queryParameters['photo'],
+        likeProductId: s.uri.queryParameters['like'],
       ),
     ),
     GoRoute(

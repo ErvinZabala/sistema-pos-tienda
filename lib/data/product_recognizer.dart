@@ -23,12 +23,16 @@ class Fingerprint {
       s.split(',').map((v) => double.tryParse(v) ?? 0).toList();
 }
 
-/// Un posible producto, con qué tan parecido es (0–1).
+/// Un posible producto con TODOS sus tamaños: en la foto, una botella de 2 L
+/// y una de 2,5 L se ven iguales, así que el tamaño lo mira la persona.
 class Candidate {
-  Candidate(this.item, this.score);
-  final ProductListItem item;
+  Candidate(this.items, this.score);
+
+  /// Del más barato al más caro.
+  final List<ProductListItem> items;
+
+  /// Qué tan parecido es (0–1).
   final double score;
-  int get percent => (score * 100).round().clamp(1, 99);
 }
 
 /// Reconoce productos por foto **dentro del celular**, gratis y sin internet:
@@ -153,62 +157,89 @@ class ProductRecognizer {
 
   // ───────────────────────── Comparar ─────────────────────────
 
-  /// Productos más parecidos a la foto [query], de mayor a menor.
+  /// Productos más parecidos a la foto [query], de mayor a menor. Cada uno
+  /// agrupa sus tamaños.
   static Future<List<Candidate>> rank(
     AppDatabase db,
     Fingerprint query, {
-    int limit = 5,
+    int limit = 4,
   }) async {
-    final items = await db.allProductItems();
-    if (items.isEmpty) return [];
-    final prints = await db.activeFingerprints();
-
+    final families = <String, List<ProductListItem>>{};
+    for (final it in await db.allProductItems()) {
+      final p = it.product;
+      (families[familyKey(p.name, p.brand)] ??= []).add(it);
+    }
+    if (families.isEmpty) return [];
     final byProduct = <String, List<PhotoFingerprint>>{};
-    for (final f in prints) {
+    for (final f in await db.activeFingerprints()) {
       (byProduct[f.productId] ??= []).add(f);
     }
 
-    final queryTokens = _tokens(query.ocrText);
-    final scored = <Candidate>[];
-    var anyText = false;
-    final textScores = <String, double>{};
-    final colorScores = <String, double>{};
-
-    for (final it in items) {
-      final id = it.product.id;
-      final fps = byProduct[id] ?? const [];
-
-      // Texto: palabras del envase que coinciden con el nombre/marca o con
-      // el texto leído en las fotos guardadas del producto.
-      final productTokens = <String>{
-        ..._tokens(it.product.searchText),
-        for (final f in fps) ..._tokens(f.ocrText),
-      };
-      final t = _textScore(queryTokens, productTokens);
-      if (t > 0) anyText = true;
-      textScores[id] = t;
-
-      // Color: la foto guardada más parecida.
-      var best = 0.0;
-      for (final f in fps) {
-        best = math.max(
+    final names = <String, Set<String>>{};
+    final labels = <String, Set<String>>{};
+    final colors = <String, double>{};
+    for (final MapEntry(:key, value: items) in families.entries) {
+      final p = items.first.product;
+      names[key] = _tokens('${p.name} ${p.brand ?? ''}');
+      final prints = [for (final it in items) ...?byProduct[it.product.id]];
+      labels[key] = {for (final f in prints) ..._tokens(f.ocrText)};
+      colors[key] = prints.fold(
+        0,
+        (best, f) => math.max(
           best,
           _intersection(
             query.histogram,
             Fingerprint.parseHistogram(f.histogram),
           ),
-        );
-      }
-      colorScores[id] = best;
+        ),
+      );
     }
 
-    for (final it in items) {
-      final id = it.product.id;
-      final t = textScores[id]!, c = colorScores[id]!;
-      final score = anyText ? 0.55 * t + 0.45 * c : c;
-      if (score >= 0.15) scored.add(Candidate(it, score));
+    // Cada palabra leída suma según lo rara que sea: "contenido" o "neto"
+    // están en muchos envases; "power", en uno solo. Y vale más si es parte
+    // del nombre que si solo aparece en la etiqueta, cuyo aporte tiene tope:
+    // mucho texto de relleno no debe ganarle a un nombre leído.
+    final byName = {for (final k in families.keys) k: 0.0};
+    final byLabel = {for (final k in families.keys) k: 0.0};
+    for (final word in _tokens(query.ocrText)) {
+      final inName = <String>[], inLabel = <String>[];
+      for (final k in families.keys) {
+        if (names[k]!.any((n) => _similar(word, n))) {
+          inName.add(k);
+        } else if (labels[k]!.any((n) => _similar(word, n))) {
+          inLabel.add(k);
+        }
+      }
+      final weight =
+          math.min(word.length, 6) / 6 / (inName.length + inLabel.length);
+      for (final k in inName) {
+        byName[k] = byName[k]! + weight;
+      }
+      for (final k in inLabel) {
+        byLabel[k] = byLabel[k]! + 0.4 * weight;
+      }
     }
-    scored.sort((a, b) => b.score.compareTo(a.score));
+    final text = {
+      for (final k in families.keys)
+        k: byName[k]! + math.min(0.35, byLabel[k]!),
+    };
+    final anyText = text.values.any((t) => t > 0);
+
+    // El color solo desempata: el mismo producto viene en sabores de
+    // distinto color. Manda cuando no se pudo leer nada.
+    final scored = <Candidate>[
+      for (final MapEntry(:key, value: items) in families.entries)
+        if (anyText
+                ? 0.8 * math.min(1.0, text[key]!) + 0.2 * colors[key]!
+                : colors[key]!
+            case final score when score >= 0.15)
+          Candidate(
+            items..sort(
+              (a, b) => a.product.priceCents.compareTo(b.product.priceCents),
+            ),
+            score,
+          ),
+    ]..sort((a, b) => b.score.compareTo(a.score));
     return scored.take(limit).toList();
   }
 
@@ -218,21 +249,18 @@ class ProductRecognizer {
           .where((w) => w.length >= 3)
           .toSet();
 
-  /// 0–1: cuánto texto del envase coincide. Coincidencias largas pesan más.
-  static double _textScore(Set<String> query, Set<String> product) {
-    if (query.isEmpty || product.isEmpty) return 0;
-    var weight = 0;
-    for (final q in query) {
-      final hit = product.any(
-        (p) =>
-            p == q ||
-            (q.length >= 4 &&
-                p.length >= 4 &&
-                (p.startsWith(q) || q.startsWith(p))),
-      );
-      if (hit) weight += math.min(q.length, 6);
+  /// Misma palabra, una empieza con la otra ("power" / "powerade"), o una
+  /// sola letra mal leída ("p0wer").
+  static bool _similar(String a, String b) {
+    if (a == b) return true;
+    if (a.length < 4 || b.length < 4) return false;
+    if (a.startsWith(b) || b.startsWith(a)) return true;
+    if (a.length != b.length || a.length < 5) return false;
+    var different = 0;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) different++;
     }
-    return math.min(1.0, weight / 8);
+    return different == 1;
   }
 
   /// Intersección de histogramas: 1 = colores idénticos, 0 = nada en común.

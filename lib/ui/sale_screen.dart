@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/features.dart';
 import '../core/money.dart';
 import '../data/providers.dart';
 import 'widgets/cart_actions.dart';
@@ -66,9 +67,13 @@ class SaleScreen extends ConsumerWidget {
               children: [
                 Expanded(
                   child: FilledButton.icon(
-                    icon: const Icon(Icons.qr_code_scanner),
-                    label: const Text('Escanear'),
-                    onPressed: () => context.push('/scan?mode=sale'),
+                    icon: const Icon(
+                      kUseBarcodes ? Icons.qr_code_scanner : Icons.photo_camera,
+                    ),
+                    label: const Text(kUseBarcodes ? 'Escanear' : 'Foto'),
+                    onPressed: () => context.push(
+                      kUseBarcodes ? '/scan?mode=sale' : '/identify?mode=sale',
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -86,7 +91,7 @@ class SaleScreen extends ConsumerWidget {
             child: cart.isEmpty
                 ? const EmptyState(
                     icon: Icons.shopping_cart_outlined,
-                    message: 'Escanee o busque lo que lleva el cliente',
+                    message: 'Agregue lo que lleva el cliente\ncon una foto o buscando el nombre',
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -95,6 +100,7 @@ class SaleScreen extends ConsumerWidget {
                     itemBuilder: (_, i) => _LineTile(
                       cart[i],
                       short:
+                          cart[i].product.tracksStock &&
                           needed[cart[i].product.id]! > cart[i].product.stock,
                     ),
                   ),

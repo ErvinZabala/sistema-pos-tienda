@@ -36,6 +36,10 @@ class Products extends Table with SyncColumns {
   IntColumn get saleUnit =>
       intEnum<SaleUnit>().withDefault(const Constant(0))();
   RealColumn get stock => real().withDefault(const Constant(0))();
+
+  /// Si se llevan cantidades de este producto. Se activa solo con su primera
+  /// entrada; sin ella el producto tiene solo precio y nunca sale "Agotado".
+  BoolColumn get tracksStock => boolean().withDefault(const Constant(false))();
   RealColumn get minStock => real().nullable()();
   TextColumn get location => text().nullable()();
 

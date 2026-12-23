@@ -70,7 +70,7 @@ class _ExpiryTile extends StatelessWidget {
     final date = alert.lot.expiresAt!;
     return ListTile(
       leading: Icon(Icons.event_busy, color: expiryColor(date)),
-      title: Text(alert.product.name),
+      title: Text(alert.product.fullName),
       subtitle: Text(
         '${expiryText(date)} · ${_qty(alert.product, alert.lot.remainingQty)}',
         style: TextStyle(color: expiryColor(date)),
@@ -94,7 +94,7 @@ class _StockTile extends StatelessWidget {
             ? Icons.remove_shopping_cart_outlined
             : Icons.trending_down,
       ),
-      title: Text(p.name),
+      title: Text(p.fullName),
       subtitle: Text(
         p.stock <= 0
             ? 'No queda nada'

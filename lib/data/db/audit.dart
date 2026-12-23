@@ -103,7 +103,7 @@ extension AuditOps on AppDatabase {
       action: AuditAction.productRestored,
       entityType: 'product',
       entityId: id,
-      entityName: p.name,
+      entityName: p.fullName,
       before: p.toJson(),
       after: (await productById(id))!.toJson(),
     );
@@ -249,8 +249,12 @@ extension AuditOps on AppDatabase {
       default: // productUpdated / priceChanged
         final before = decodeSnapshot(e.beforeJson)!;
         // El stock no se toca: depende de los lotes, no de la ficha.
-        return Product.fromJson(before)
-            .copyWith(deletedAt: const Value(null), stock: current.stock);
+        return Product.fromJson({
+          ...before,
+          'stock': current.stock,
+          // Los registros viejos no tienen este dato.
+          'tracksStock': current.tracksStock,
+        }).copyWith(deletedAt: const Value(null));
     }
   }
 

@@ -96,7 +96,7 @@ class _StockInScreenState extends ConsumerState<StockInScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
-          Text(p.name, style: Theme.of(context).textTheme.titleLarge),
+          Text(p.fullName, style: Theme.of(context).textTheme.titleLarge),
           Text('Ahora hay ${formatQty(p.stock)} $unitLabel'),
           const SizedBox(height: 16),
           if (d.packages.isNotEmpty) ...[

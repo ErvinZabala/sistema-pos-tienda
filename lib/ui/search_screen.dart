@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/features.dart';
 import '../data/providers.dart';
 import 'widgets/cart_actions.dart';
 import 'widgets/product_widgets.dart';
@@ -88,18 +89,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               icon: const Icon(Icons.photo_camera),
               onPressed: () => context.pushReplacement('/identify'),
             ),
-            IconButton(
-              tooltip: 'Escanear código',
-              icon: const Icon(Icons.qr_code_scanner),
-              onPressed: () => context.pushReplacement('/scan'),
-            ),
+            if (kUseBarcodes)
+              IconButton(
+                tooltip: 'Escanear código',
+                icon: const Icon(Icons.qr_code_scanner),
+                onPressed: () => context.pushReplacement('/scan'),
+              ),
           ],
         ],
       ),
       body: !hasQuery
           ? const EmptyState(
               icon: Icons.search,
-              message: 'Escriba el nombre, la marca o el código del producto',
+              message: 'Escriba el nombre o la marca del producto',
             )
           : results!.when(
               loading: () => const DelayedLoading(),

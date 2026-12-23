@@ -103,7 +103,7 @@ class _StockAdjustScreenState extends ConsumerState<StockAdjustScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
-          Text(p.name, style: Theme.of(context).textTheme.titleLarge),
+          Text(p.fullName, style: Theme.of(context).textTheme.titleLarge),
           Text(
             lot == null
                 ? 'Ahora hay ${formatQty(p.stock)} $unitLabel'

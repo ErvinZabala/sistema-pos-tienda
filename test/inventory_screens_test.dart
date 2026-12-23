@@ -127,11 +127,12 @@ void main() {
     await settle();
     await tester.drag(find.byType(ListView).first, const Offset(0, -900));
     await settle();
-    expect(find.text('Código de la caja o paquete'), findsOneWidget);
+    expect(find.text('Código de la caja o paquete'), findsNothing);
 
     router.push('/product/new');
     await settle();
-    expect(find.text('¿Cuánto hay ahora?'), findsOneWidget);
+    expect(find.text('¿Cuánto hay ahora?'), findsNothing); // opcional
+    expect(find.text('Código de barras'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));

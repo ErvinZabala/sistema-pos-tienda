@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../core/features.dart';
 import '../core/money.dart';
 import '../data/db/database.dart';
 import '../data/photo_storage.dart';
@@ -55,7 +56,7 @@ class _Detail extends ConsumerWidget {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('¿Eliminar producto?'),
-        content: Text('"${d.product.name}" irá a la papelera.'),
+        content: Text('"${d.product.fullName}" irá a la papelera.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
@@ -177,9 +178,13 @@ class _Detail extends ConsumerWidget {
                     ],
                   ),
                 ),
+                _OtherSizes(product: p),
                 if (d.packages.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  Text('Presentaciones', style: theme.textTheme.titleMedium),
+                  Text(
+                    'Por caja o paquete',
+                    style: theme.textTheme.titleMedium,
+                  ),
                   for (final pk in d.packages)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -232,9 +237,13 @@ class _Detail extends ConsumerWidget {
                 _InfoRow(
                   icon: Icons.warehouse_outlined,
                   label: 'Stock',
-                  value: '${formatQty(p.stock)} $unitLabel',
-                  highlight: p.stock <= 0 || lowStock,
-                  note: p.stock <= 0
+                  value: p.tracksStock
+                      ? '${formatQty(p.stock)} $unitLabel'
+                      : 'No se cuenta',
+                  highlight: p.tracksStock && (p.stock <= 0 || lowStock),
+                  note: !p.tracksStock
+                      ? null
+                      : p.stock <= 0
                       ? 'Agotado'
                       : lowStock
                       ? 'Stock bajo'
@@ -257,7 +266,7 @@ class _Detail extends ConsumerWidget {
                     label: 'Ubicación',
                     value: p.location!,
                   ),
-                if (p.barcode != null)
+                if (kUseBarcodes && p.barcode != null)
                   _InfoRow(
                     icon: Icons.qr_code,
                     label: 'Código',
@@ -300,6 +309,49 @@ class _Detail extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Los tamaños del mismo producto con sus precios, y el botón para agregar
+/// otro sin volver a escribir el nombre.
+class _OtherSizes extends ConsumerWidget {
+  const _OtherSizes({required this.product});
+  final Product product;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final family =
+        ref
+            .watch(familyProvider((name: product.name, brand: product.brand)))
+            .value ??
+        const <Product>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (family.length > 1) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Todos los tamaños',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          for (final p in family)
+            SizePriceRow(
+              product: p,
+              selected: p.id == product.id,
+              onTap: p.id == product.id
+                  ? null
+                  : () => context.pushReplacement('/product/${p.id}'),
+            ),
+        ],
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(64, 52)),
+          icon: const Icon(Icons.add),
+          label: const Text('Agregar otro tamaño'),
+          onPressed: () => context.push('/product/new?like=${product.id}'),
+        ),
+      ],
     );
   }
 }

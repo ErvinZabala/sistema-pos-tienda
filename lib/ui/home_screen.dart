@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/money.dart';
+import '../core/features.dart';
 import '../core/theme.dart';
 import '../data/providers.dart';
 import 'section_form.dart';
@@ -20,6 +20,15 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('🏪 $kStoreName'),
         actions: [
+          IconButton(
+            tooltip: 'Vender',
+            onPressed: () => context.push('/sale'),
+            icon: Badge.count(
+              count: cart.length,
+              isLabelVisible: cart.isNotEmpty,
+              child: const Icon(Icons.shopping_cart_outlined),
+            ),
+          ),
           IconButton(
             tooltip: 'Alertas',
             onPressed: () => context.push('/alerts'),
@@ -91,7 +100,7 @@ class HomeScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          const _SearchBar(),
+          const _LookupButtons(),
           Expanded(
             child: sections.when(
               loading: () => const DelayedLoading(),
@@ -175,18 +184,6 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: FilledButton.icon(
-          onPressed: () => context.push('/sale'),
-          icon: const Icon(Icons.shopping_cart_outlined),
-          label: Text(
-            cart.isEmpty
-                ? 'Vender'
-                : 'Seguir venta · ${formatBs(cartTotal(cart))}',
-          ),
-        ),
-      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showSectionForm(context),
         icon: const Icon(Icons.add),
@@ -196,39 +193,62 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Barra de búsqueda + botón de escanear. Abre la pantalla de búsqueda.
-class _SearchBar extends StatelessWidget {
-  const _SearchBar();
+/// Las dos formas de saber un precio, en grande: es para lo que más se usa
+/// la app, y quien la abre por primera vez tiene que entenderla al toque.
+class _LookupButtons extends StatelessWidget {
+  const _LookupButtons();
 
   @override
   Widget build(BuildContext context) {
+    final style = FilledButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    );
+    Widget content(IconData icon, String text) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 36),
+        const SizedBox(height: 4),
+        Text(text, textAlign: TextAlign.center, maxLines: 1),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: SearchBar(
-              hintText: 'Buscar producto…',
-              leading: const Icon(Icons.search),
-              elevation: const WidgetStatePropertyAll(1),
-              onTap: () => context.push('/search'),
-              // Solo abre la pantalla de búsqueda; no se escribe aquí.
-              keyboardType: TextInputType.none,
-            ),
+          Text(
+            '¿Cuánto cuesta?',
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(width: 8),
-          IconButton.filledTonal(
-            iconSize: 30,
-            tooltip: 'Identificar por foto',
-            onPressed: () => context.push('/identify'),
-            icon: const Icon(Icons.photo_camera),
-          ),
-          const SizedBox(width: 6),
-          IconButton.filled(
-            iconSize: 30,
-            tooltip: 'Escanear código',
-            onPressed: () => context.push('/scan'),
-            icon: const Icon(Icons.qr_code_scanner),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  style: style,
+                  onPressed: () => context.push('/identify'),
+                  child: content(Icons.photo_camera, 'Sacar foto'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.tonal(
+                  style: style,
+                  onPressed: () => context.push('/search'),
+                  child: content(Icons.search, 'Buscar'),
+                ),
+              ),
+              if (kUseBarcodes) ...[
+                const SizedBox(width: 12),
+                IconButton.filledTonal(
+                  iconSize: 30,
+                  tooltip: 'Escanear código',
+                  onPressed: () => context.push('/scan'),
+                  icon: const Icon(Icons.qr_code_scanner),
+                ),
+              ],
+            ],
           ),
         ],
       ),

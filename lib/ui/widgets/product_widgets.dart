@@ -68,20 +68,21 @@ class ProductTile extends StatelessWidget {
       if (p.presentation != null) p.presentation!,
       if (showSection) item.sectionName,
     ].join(' · ');
-    final outOfStock = p.stock <= 0;
+    // Sin cantidades anotadas no se sabe si queda: no decir "Agotado".
+    final outOfStock = p.tracksStock && p.stock <= 0;
+    final stock = !p.tracksStock
+        ? null
+        : outOfStock
+        ? 'Agotado'
+        : 'Stock: ${formatQty(p.stock)}${p.saleUnit == SaleUnit.kg ? ' kg' : ''}';
     return ListTile(
       leading: PhotoThumb(item.photoPath),
       title: Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text(
-        [
-          if (subtitle.isNotEmpty) subtitle,
-          outOfStock
-              ? 'Agotado'
-              : 'Stock: ${formatQty(p.stock)}${p.saleUnit == SaleUnit.kg ? ' kg' : ''}',
-        ].join('\n'),
+        [if (subtitle.isNotEmpty) subtitle, ?stock].join('\n'),
         style: outOfStock ? TextStyle(color: theme.colorScheme.error) : null,
       ),
-      isThreeLine: subtitle.isNotEmpty,
+      isThreeLine: subtitle.isNotEmpty && stock != null,
       trailing: Text(
         formatBs(p.priceCents) + (p.saleUnit == SaleUnit.kg ? '\n/kg' : ''),
         textAlign: TextAlign.right,
@@ -91,6 +92,62 @@ class ProductTile extends StatelessWidget {
         ),
       ),
       onTap: onTap ?? () => context.push('/product/${p.id}'),
+    );
+  }
+}
+
+/// Un tamaño con su precio, bien grande.
+class SizePriceRow extends StatelessWidget {
+  const SizePriceRow({
+    super.key,
+    required this.product,
+    required this.onTap,
+    this.selected = false,
+  });
+  final Product product;
+  final VoidCallback? onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final kg = product.saleUnit == SaleUnit.kg;
+    return Material(
+      color: selected
+          ? theme.colorScheme.secondaryContainer
+          : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  product.presentation ?? (kg ? 'Por kilo' : 'Precio'),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Con letra grande y precios largos se achica, nunca se corta.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${formatBs(product.priceCents)}${kg ? ' /kg' : ''}',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

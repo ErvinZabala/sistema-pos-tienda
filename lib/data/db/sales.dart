@@ -113,7 +113,7 @@ extension SalesOps on AppDatabase {
           id: newId(),
           saleId: saleId,
           productId: l.product.id,
-          productName: l.product.name,
+          productName: l.product.fullName,
           packageName: Value(l.package?.name),
           isKg: Value(l.isKg),
           qty: l.qty,

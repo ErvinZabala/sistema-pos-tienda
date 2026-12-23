@@ -1,12 +1,15 @@
 # Sistema POS Tienda
 
-App Android para una tienda de barrio (Santa Cruz, Bolivia): consulta de precios,
-inventario y ventas, pensada para funcionar **sin internet**.
+App Android para una tienda de barrio (Santa Cruz, Bolivia). Lo principal: que
+cualquier trabajador sepa **cuánto cuesta** un producto sacándole una foto o
+buscándolo por nombre, **sin internet**. También lleva inventario y ventas.
 
 ## Funciones (plan)
 
 - Secciones y productos con fotos, presentaciones (unidad, maple…), precio por mayor y venta por kg
-- Búsqueda por nombre, escaneo de código de barras y reconocimiento por foto (sin internet)
+- Consulta de precios por foto o por nombre: muestra todos los tamaños del producto juntos
+- Registro rápido: foto, nombre, tamaño y precio (las cantidades son opcionales)
+- Códigos de barras: apagados (`kUseBarcodes` en `lib/core/features.dart`)
 - Inventario por lotes con vencimientos y alertas
 - Calculadora de venta que descuenta stock
 - Roles: Dueña, Encargado y Ayudante (PIN)
@@ -34,10 +37,11 @@ flutter run                   # con un celular Android conectado
 | 2 | Prueba de reconocimiento por foto (15–20 productos reales) | 🔔 Pendiente: hacerla cuando haya productos cargados |
 | 3 | Registro de movimientos y control | ✅ |
 | 4 | Inventario por lotes, vencimientos, alertas y proveedores | ✅ |
-| 5 | Ventas: carrito, cobro, historial y resumen del día (el PIN de ayudantes va con la etapa 6) | ✅ |
-| 6 | Sincronización sin internet | ⏳ |
-| 7 | Exportar / importar | ⏳ |
-| 8 | Reconocimiento por foto completo | ⏳ |
-| 9 | Publicación | ⏳ |
+| 5 | Ventas: carrito, cobro, historial y resumen del día (el PIN de ayudantes va con la etapa 8) | ✅ |
+| 6 | Consulta de precios: tamaños juntos, registro rápido, sin códigos de barras | ✅ |
+| 7 | Enviar y recibir productos por archivo, sin internet | ⏳ |
+| 8 | Usuarios y nube | ⏳ |
+| 9 | Avisar a la dueña lo no registrado y cambiar varios precios a la vez | ⏳ |
+| 10 | Publicación e instalación en los celulares | ⏳ |
 
 > La llave de firma del APK y las claves de Supabase **no** están en este repositorio.

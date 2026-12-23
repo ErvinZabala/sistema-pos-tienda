@@ -63,7 +63,7 @@ class TrashScreen extends ConsumerWidget {
                 if (ps.isNotEmpty) const _Header('Productos'),
                 for (final p in ps)
                   ListTile(
-                    title: Text(p.name),
+                    title: Text(p.fullName),
                     subtitle: Text(
                       '${formatBs(p.priceCents)} · '
                       '${sectionNames[p.sectionId] ?? ''}\n'
@@ -74,7 +74,7 @@ class TrashScreen extends ConsumerWidget {
                       icon: const Icon(Icons.restore),
                       label: const Text('Recuperar'),
                       onPressed: () =>
-                          restore(() => db.restoreProduct(p.id), p.name),
+                          restore(() => db.restoreProduct(p.id), p.fullName),
                     ),
                   ),
               ],

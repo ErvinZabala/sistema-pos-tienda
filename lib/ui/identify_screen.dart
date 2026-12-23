@@ -5,18 +5,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../core/money.dart';
+import '../data/db/database.dart';
 import '../data/photo_storage.dart';
 import '../data/product_recognizer.dart';
 import '../data/providers.dart';
+import 'widgets/cart_actions.dart';
 import 'widgets/product_widgets.dart';
 
 enum _Step { camera, preparing, analyzing, results, error }
 
-/// Identificar un producto sacándole una foto: muestra
-/// "¿Es este, este o este?" y la persona elige.
+/// ¿Cuánto cuesta? Se saca una foto y aparecen los productos más parecidos
+/// con TODOS sus tamaños y precios. La persona mira el tamaño en el envase.
 class IdentifyScreen extends ConsumerStatefulWidget {
-  const IdentifyScreen({super.key});
+  const IdentifyScreen({super.key, this.forSale = false});
+
+  /// Al vender: tocar un tamaño lo agrega a la venta.
+  final bool forSale;
 
   @override
   ConsumerState<IdentifyScreen> createState() => _IdentifyScreenState();
@@ -110,19 +114,37 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
     }
   }
 
-  Future<void> _choose(Candidate c) async {
+  Future<void> _choose(Product p) async {
     final q = _query;
     if (q != null) {
       // La app "aprende": esta foto ahora también reconoce a este producto.
-      await ProductRecognizer.learn(ref.read(dbProvider), c.item.product.id, q);
+      _query = null; // una sola vez por foto
+      await ProductRecognizer.learn(ref.read(dbProvider), p.id, q);
     }
-    if (mounted) context.pushReplacement('/product/${c.item.product.id}');
+    if (!mounted) return;
+    if (widget.forSale) {
+      final added = await addToCart(context, ref, p.id);
+      if (added && mounted) context.pop();
+    } else {
+      context.push('/product/${p.id}');
+    }
+  }
+
+  /// Registrar lo que no se encontró, aprovechando la foto ya sacada.
+  void _register() {
+    final photo = _photoRel;
+    _photoRel = null; // ahora es del formulario: no borrarla
+    context.pushReplacement(
+      photo == null
+          ? '/product/new'
+          : '/product/new?photo=${Uri.encodeQueryComponent(photo)}',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Identificar por foto')),
+      appBar: AppBar(title: const Text('¿Cuánto cuesta?')),
       body: switch (_step) {
         _Step.camera => const DelayedLoading(),
         _Step.preparing => _Progress(
@@ -147,9 +169,11 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(0, 52),
                         ),
-                        onPressed: () => context.pushReplacement('/search'),
+                        onPressed: () => context.pushReplacement(
+                          widget.forSale ? '/search?mode=sale' : '/search',
+                        ),
                         icon: const Icon(Icons.search),
-                        label: const Text('Buscar a mano'),
+                        label: const Text('Buscar'),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -175,7 +199,7 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
       children: [
         if (_photoRel != null)
           Container(
-            height: 160,
+            height: 120,
             margin: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHighest,
@@ -193,7 +217,7 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
           child: Text(
             _candidates.isEmpty
                 ? 'No encontré un producto parecido'
-                : '¿Cuál es el producto?',
+                : 'Mire el tamaño en el envase',
             style: theme.textTheme.titleLarge,
           ),
         ),
@@ -202,22 +226,17 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
             padding: EdgeInsets.all(16),
             child: Text(
               'Pruebe con otra foto (de frente, con la etiqueta visible y buena luz) '
-              'o búsquelo a mano. Si es un producto nuevo, regístrelo con foto: '
-              'así la próxima vez lo reconoce.',
+              'o búsquelo por su nombre.',
             ),
           ),
         for (var i = 0; i < _candidates.length; i++)
-          _CandidateTile(
-            candidate: _candidates[i],
-            best: i == 0,
-            onTap: () => _choose(_candidates[i]),
-          ),
+          FamilyCard(items: _candidates[i].items, best: i == 0, onTap: _choose),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: TextButton.icon(
-            onPressed: () => context.pushReplacement('/product/new'),
+            onPressed: _register,
             icon: const Icon(Icons.add),
-            label: const Text('Ninguno: registrar producto nuevo'),
+            label: const Text('No está: registrarlo con esta foto'),
           ),
         ),
       ],
@@ -225,50 +244,62 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
   }
 }
 
-class _CandidateTile extends StatelessWidget {
-  const _CandidateTile({
-    required this.candidate,
+/// Un producto con todos sus tamaños y precios a la vista.
+class FamilyCard extends StatelessWidget {
+  const FamilyCard({
+    super.key,
+    required this.items,
     required this.best,
     required this.onTap,
   });
-  final Candidate candidate;
+  final List<ProductListItem> items;
+
+  /// El más parecido a la foto.
   final bool best;
-  final VoidCallback onTap;
+  final ValueChanged<Product> onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final p = candidate.item.product;
-    final subtitle = [
-      if (p.brand != null) p.brand!,
-      if (p.presentation != null) p.presentation!,
-      candidate.item.sectionName,
-    ].join(' · ');
+    final p = items.first.product;
+    final photo = items.map((i) => i.photoPath).nonNulls.firstOrNull;
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       color: best ? theme.colorScheme.primaryContainer : null,
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(10),
-        leading: PhotoThumb(candidate.item.photoPath, size: 64),
-        title: Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-        subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              formatBs(p.priceCents),
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: Row(
+              children: [
+                PhotoThumb(photo, size: 64),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (best)
+                        Text(
+                          'Lo más parecido',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      Text(
+                        p.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleLarge,
+                      ),
+                      if (p.brand != null) Text(p.brand!),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            Text(
-              '${best ? '⭐ ' : ''}${candidate.percent} %',
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
-        ),
-        onTap: onTap,
+          ),
+          for (final it in items)
+            SizePriceRow(product: it.product, onTap: () => onTap(it.product)),
+        ],
       ),
     );
   }

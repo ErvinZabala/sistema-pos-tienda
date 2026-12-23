@@ -13,6 +13,11 @@ String normalize(String input) {
   return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
+/// Productos con la misma clave son el mismo producto en distintos tamaños
+/// (Coca-Cola de 1 L, 2 L y 3 L).
+String familyKey(String name, String? brand) =>
+    '${normalize(name)}|${normalize(brand ?? '')}';
+
 /// Texto de búsqueda de un producto: nombre + marca + presentación + código.
 String buildSearchText({
   required String name,

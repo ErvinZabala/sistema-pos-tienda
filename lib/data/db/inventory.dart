@@ -104,13 +104,12 @@ extension InventoryOps on AppDatabase {
           .watchSingleOrNull();
 
   Stream<StoreAlerts> watchAlerts() {
-    // Un producto sin existencias solo avisa si alguna vez se controló su
-    // stock; si no, todo lo cargado "solo con precio" saldría como agotado.
+    // Lo cargado "solo con precio" no avisa: no se llevan sus cantidades.
     final q = customSelect(
-      'SELECT p.id FROM products p WHERE p.deleted_at IS NULL AND ('
+      'SELECT p.id FROM products p WHERE p.deleted_at IS NULL'
+      ' AND p.tracks_stock = 1 AND ('
       '  (p.min_stock IS NOT NULL AND p.stock <= p.min_stock)'
-      '  OR (p.stock <= 0 AND EXISTS (SELECT 1 FROM stock_lots l'
-      '      WHERE l.product_id = p.id AND l.deleted_at IS NULL))'
+      '  OR p.stock <= 0'
       '  OR EXISTS (SELECT 1 FROM stock_lots l WHERE l.product_id = p.id'
       '      AND l.deleted_at IS NULL AND l.remaining_qty > 0'
       '      AND l.expires_at IS NOT NULL))',
@@ -165,8 +164,19 @@ extension InventoryOps on AppDatabase {
             .map((r) => r.read(sum))
             .getSingle();
     final stock = _round(total ?? 0);
+    final anyLot =
+        await (select(stockLots)
+              ..where(
+                (l) => l.productId.equals(productId) & l.deletedAt.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
     await (update(products)..where((p) => p.id.equals(productId))).write(
-      ProductsCompanion(stock: Value(stock), updatedAt: Value(DateTime.now())),
+      ProductsCompanion(
+        stock: Value(stock),
+        tracksStock: Value(anyLot != null),
+        updatedAt: Value(DateTime.now()),
+      ),
     );
     return stock;
   }
@@ -211,7 +221,7 @@ extension InventoryOps on AppDatabase {
       action: AuditAction.stockIn,
       entityType: 'stock',
       entityId: productId,
-      entityName: p.name,
+      entityName: p.fullName,
       before: {'stock': p.stock},
       after: {
         'stock': stock,
@@ -255,7 +265,7 @@ extension InventoryOps on AppDatabase {
       action: AuditAction.stockOut,
       entityType: 'stock',
       entityId: productId,
-      entityName: p.name,
+      entityName: p.fullName,
       before: {'stock': p.stock},
       after: {'stock': stock, 'qty': q, 'reason': reason, 'parts': parts},
     );
@@ -349,7 +359,7 @@ extension InventoryOps on AppDatabase {
         action: AuditAction.lotUpdated,
         entityType: 'stock',
         entityId: l.productId,
-        entityName: p.name,
+        entityName: p.fullName,
         before: {'expiresAt': l.expiresAt?.millisecondsSinceEpoch},
         after: {'expiresAt': expiresAt?.millisecondsSinceEpoch, 'lotId': lotId},
       );

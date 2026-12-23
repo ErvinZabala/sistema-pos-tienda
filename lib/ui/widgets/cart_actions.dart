@@ -8,8 +8,8 @@ import 'number_pad.dart';
 import 'product_widgets.dart';
 
 String lineName(SaleLine l) => l.package == null
-    ? l.product.name
-    : '${l.product.name} · ${l.package!.name}';
+    ? l.product.fullName
+    : '${l.product.fullName} · ${l.package!.name}';
 
 /// Agrega un producto a la venta. Si se vende también por caja o paquete,
 /// pregunta cuál; si se vende por kilo, pide el peso.
@@ -34,7 +34,7 @@ Future<bool> addToCart(
           children: [
             ListTile(
               title: Text(
-                d.product.name,
+                d.product.fullName,
                 style: Theme.of(c).textTheme.titleLarge,
               ),
             ),

@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../core/features.dart';
 import '../core/money.dart';
+import '../core/text_utils.dart';
 import '../data/db/database.dart';
 import '../data/photo_storage.dart';
 import '../data/product_recognizer.dart';
@@ -21,10 +23,18 @@ class ProductFormScreen extends ConsumerStatefulWidget {
     this.productId,
     this.initialSectionId,
     this.initialBarcode,
+    this.initialPhoto,
+    this.likeProductId,
   });
   final String? productId;
   final String? initialSectionId;
   final String? initialBarcode;
+
+  /// Foto ya sacada al buscar el producto (ruta relativa).
+  final String? initialPhoto;
+
+  /// "Agregar otro tamaño": copia nombre, marca y sección de este producto.
+  final String? likeProductId;
 
   @override
   ConsumerState<ProductFormScreen> createState() => _ProductFormScreenState();
@@ -83,6 +93,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
   bool get _editing => widget.productId != null;
 
+  /// Producto del que se copian datos (el mismo que se edita, u otro tamaño).
+  String? get _sourceId => widget.productId ?? widget.likeProductId;
+  bool _saved = false;
+
   @override
   void initState() {
     super.initState();
@@ -91,10 +105,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     // del primer cuadro. Así la transición desliza el formulario completo
     // en vez de una pantalla vacía que luego "salta".
     final cachedSections = ref.read(sectionsProvider).value;
-    final cachedDetail = _editing
-        ? ref.read(productDetailProvider(widget.productId!)).value
+    final cachedDetail = _sourceId != null
+        ? ref.read(productDetailProvider(_sourceId!)).value
         : null;
-    if (cachedSections != null && (!_editing || cachedDetail != null)) {
+    if (cachedSections != null && (_sourceId == null || cachedDetail != null)) {
       _fill(cachedSections.map((s) => s.section).toList(), cachedDetail);
     } else {
       _loadAsync();
@@ -104,8 +118,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   Future<void> _loadAsync() async {
     final db = ref.read(dbProvider);
     final sections = await db.allSections();
-    final detail = _editing
-        ? await db.watchProductDetail(widget.productId!).first
+    final detail = _sourceId != null
+        ? await db.watchProductDetail(_sourceId!).first
         : null;
     if (mounted) setState(() => _fill(sections, detail));
   }
@@ -114,6 +128,15 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _sections = sections;
     _sectionId = widget.initialSectionId;
     _barcode.text = widget.initialBarcode ?? '';
+    if (widget.initialPhoto != null) _photos.add(widget.initialPhoto!);
+    if (!_editing && d != null) {
+      final p = d.product;
+      _name.text = p.name;
+      _brand.text = p.brand ?? '';
+      _location.text = p.location ?? '';
+      _sectionId = p.sectionId;
+      _saleUnit = p.saleUnit;
+    }
     if (_editing) {
       if (d != null) {
         final p = d.product;
@@ -161,6 +184,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
   @override
   void dispose() {
+    // La foto que vino de la búsqueda y no se usó: no dejarla ocupando lugar.
+    final photo = widget.initialPhoto;
+    if (photo != null && !((_saved || _saving) && _photos.contains(photo))) {
+      PhotoStorage.instance.resolve(photo).delete().ignore();
+    }
     for (final c in [
       _name,
       _brand,
@@ -209,6 +237,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       showSnack(context, 'Elija una sección', error: true);
       return;
     }
+    if (!_editing && !await _confirmRepeated()) return;
+    if (!mounted) return;
     setState(() => _saving = true);
     try {
       final id = await ref
@@ -246,6 +276,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               ],
             ),
           );
+      _saved = true;
       // En segundo plano: huellas de las fotos nuevas para reconocer por foto.
       ProductRecognizer.ensureFingerprints(ref.read(dbProvider)).ignore();
       if (!mounted) return;
@@ -260,6 +291,41 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// Avisa si ese producto ya está registrado con el mismo tamaño: dos
+  /// precios para lo mismo confunden a quien consulta.
+  Future<bool> _confirmRepeated() async {
+    final family = await ref
+        .read(dbProvider)
+        .watchFamily(_name.text, _brand.text)
+        .first;
+    final size = normalize(_presentation.text);
+    final same = family
+        .where((p) => normalize(p.presentation ?? '') == size)
+        .firstOrNull;
+    if (same == null || !mounted) return true;
+    final keep = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Ya está registrado'),
+        content: Text(
+          '"${same.name}${size.isEmpty ? '' : ' ${same.presentation}'}" ya existe '
+          'a ${formatBs(same.priceCents)}. Si es otro tamaño, escríbalo en "Tamaño".',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Guardar igual'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Corregir'),
+          ),
+        ],
+      ),
+    );
+    return keep == true;
   }
 
   String? _required(String? v) =>
@@ -352,7 +418,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
                 labelText: 'Nombre *',
-                hintText: 'Ej. Leche PIL Entera',
+                hintText: 'Ej. Coca-Cola (sin el tamaño)',
               ),
               validator: _required,
             ),
@@ -360,9 +426,20 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             TextFormField(
               controller: _presentation,
               decoration: const InputDecoration(
-                labelText: 'Presentación',
-                hintText: 'Ej. 1 L, 500 g, x6',
+                labelText: 'Tamaño',
+                hintText: 'Ej. 2 L, 500 ml, 1 kg',
               ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _price,
+              keyboardType: decimalKb,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              decoration: InputDecoration(
+                labelText: isKg ? 'Precio por kilo *' : 'Precio de venta *',
+                prefixText: 'Bs ',
+              ),
+              validator: _priceValidator,
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
@@ -400,63 +477,52 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               onSelectionChanged: (s) => setState(() => _saleUnit = s.first),
             ),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _price,
-              keyboardType: decimalKb,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              decoration: InputDecoration(
-                labelText: isKg ? 'Precio por kilo *' : 'Precio de venta *',
-                prefixText: 'Bs ',
-              ),
-              validator: _priceValidator,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _barcode,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: 'Código de barras',
-                hintText: 'Opcional',
-                suffixIcon: IconButton(
-                  tooltip: 'Escanear',
-                  icon: const Icon(Icons.qr_code_scanner),
-                  onPressed: () => _scanBarcode(_barcode),
-                ),
-              ),
-            ),
-            // Al editar, el stock se cambia desde la ficha del producto
-            // (Entrada / Ajustar), para que quede anotado el motivo.
-            if (!_editing) ...[
-              const SizedBox(height: 12),
+            if (kUseBarcodes)
               TextFormField(
-                controller: _stock,
-                keyboardType: decimalKb,
+                controller: _barcode,
+                keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                  labelText: '¿Cuánto hay ahora?',
-                  hintText: '0',
-                  suffixText: unitLabel,
+                  labelText: 'Código de barras',
+                  hintText: 'Opcional',
+                  suffixIcon: IconButton(
+                    tooltip: 'Escanear',
+                    icon: const Icon(Icons.qr_code_scanner),
+                    onPressed: () => _scanBarcode(_barcode),
+                  ),
                 ),
-                validator: _optionalQty,
               ),
-              const SizedBox(height: 12),
-              ExpiryField(
-                value: _expiry,
-                onChanged: (d) => setState(() => _expiry = d),
-              ),
-            ],
-
             // ── Más detalles ──
             const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Más detalles'),
               subtitle: const Text(
-                'Marca, ubicación, presentaciones, precio por mayor',
+                'Marca, cantidades, vencimiento, caja o paquete, precio por mayor',
               ),
               trailing: Icon(_showMore ? Icons.expand_less : Icons.expand_more),
               onTap: () => setState(() => _showMore = !_showMore),
             ),
             if (_showMore) ...[
+              // Al editar, el stock se cambia desde la ficha del producto
+              // (Entrada / Ajustar), para que quede anotado el motivo.
+              if (!_editing) ...[
+                TextFormField(
+                  controller: _stock,
+                  keyboardType: decimalKb,
+                  decoration: InputDecoration(
+                    labelText: '¿Cuánto hay ahora?',
+                    hintText: 'Vacío: no llevar cantidades',
+                    suffixText: unitLabel,
+                  ),
+                  validator: _optionalQty,
+                ),
+                const SizedBox(height: 12),
+                ExpiryField(
+                  value: _expiry,
+                  onChanged: (d) => setState(() => _expiry = d),
+                ),
+                const SizedBox(height: 12),
+              ],
               TextFormField(
                 controller: _brand,
                 textCapitalization: TextCapitalization.words,
@@ -486,7 +552,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               ),
               const SizedBox(height: 20),
               _SubHeader(
-                title: 'Presentaciones',
+                title: 'Caja o paquete',
                 help: 'Otra forma de vender el mismo producto. Ej. Maple = 30 huevos, Caja = 24 latas',
                 onAdd: () => setState(() => _packages.add(_PackageRow())),
               ),
@@ -666,19 +732,20 @@ class _PackageEditor extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          TextFormField(
-            controller: row.barcode,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: 'Código de la caja o paquete',
-              hintText: 'Opcional',
-              suffixIcon: IconButton(
-                tooltip: 'Escanear',
-                icon: const Icon(Icons.qr_code_scanner),
-                onPressed: onScan,
+          if (kUseBarcodes)
+            TextFormField(
+              controller: row.barcode,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Código de la caja o paquete',
+                hintText: 'Opcional',
+                suffixIcon: IconButton(
+                  tooltip: 'Escanear',
+                  icon: const Icon(Icons.qr_code_scanner),
+                  onPressed: onScan,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );

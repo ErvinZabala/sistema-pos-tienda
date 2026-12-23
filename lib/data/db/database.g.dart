@@ -641,6 +641,21 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _tracksStockMeta = const VerificationMeta(
+    'tracksStock',
+  );
+  @override
+  late final GeneratedColumn<bool> tracksStock = GeneratedColumn<bool>(
+    'tracks_stock',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("tracks_stock" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _minStockMeta = const VerificationMeta(
     'minStock',
   );
@@ -689,6 +704,7 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     priceCents,
     saleUnit,
     stock,
+    tracksStock,
     minStock,
     location,
     searchText,
@@ -779,6 +795,15 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         stock.isAcceptableOrUnknown(data['stock']!, _stockMeta),
       );
     }
+    if (data.containsKey('tracks_stock')) {
+      context.handle(
+        _tracksStockMeta,
+        tracksStock.isAcceptableOrUnknown(
+          data['tracks_stock']!,
+          _tracksStockMeta,
+        ),
+      );
+    }
     if (data.containsKey('min_stock')) {
       context.handle(
         _minStockMeta,
@@ -856,6 +881,10 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         DriftSqlType.double,
         data['${effectivePrefix}stock'],
       )!,
+      tracksStock: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}tracks_stock'],
+      )!,
       minStock: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}min_stock'],
@@ -893,6 +922,10 @@ class Product extends DataClass implements Insertable<Product> {
   final int priceCents;
   final SaleUnit saleUnit;
   final double stock;
+
+  /// Si se llevan cantidades de este producto. Se activa solo con su primera
+  /// entrada; sin ella el producto tiene solo precio y nunca sale "Agotado".
+  final bool tracksStock;
   final double? minStock;
   final String? location;
 
@@ -911,6 +944,7 @@ class Product extends DataClass implements Insertable<Product> {
     required this.priceCents,
     required this.saleUnit,
     required this.stock,
+    required this.tracksStock,
     this.minStock,
     this.location,
     required this.searchText,
@@ -942,6 +976,7 @@ class Product extends DataClass implements Insertable<Product> {
       );
     }
     map['stock'] = Variable<double>(stock);
+    map['tracks_stock'] = Variable<bool>(tracksStock);
     if (!nullToAbsent || minStock != null) {
       map['min_stock'] = Variable<double>(minStock);
     }
@@ -974,6 +1009,7 @@ class Product extends DataClass implements Insertable<Product> {
       priceCents: Value(priceCents),
       saleUnit: Value(saleUnit),
       stock: Value(stock),
+      tracksStock: Value(tracksStock),
       minStock: minStock == null && nullToAbsent
           ? const Value.absent()
           : Value(minStock),
@@ -1004,6 +1040,7 @@ class Product extends DataClass implements Insertable<Product> {
         serializer.fromJson<int>(json['saleUnit']),
       ),
       stock: serializer.fromJson<double>(json['stock']),
+      tracksStock: serializer.fromJson<bool>(json['tracksStock']),
       minStock: serializer.fromJson<double?>(json['minStock']),
       location: serializer.fromJson<String?>(json['location']),
       searchText: serializer.fromJson<String>(json['searchText']),
@@ -1027,6 +1064,7 @@ class Product extends DataClass implements Insertable<Product> {
         $ProductsTable.$convertersaleUnit.toJson(saleUnit),
       ),
       'stock': serializer.toJson<double>(stock),
+      'tracksStock': serializer.toJson<bool>(tracksStock),
       'minStock': serializer.toJson<double?>(minStock),
       'location': serializer.toJson<String?>(location),
       'searchText': serializer.toJson<String>(searchText),
@@ -1046,6 +1084,7 @@ class Product extends DataClass implements Insertable<Product> {
     int? priceCents,
     SaleUnit? saleUnit,
     double? stock,
+    bool? tracksStock,
     Value<double?> minStock = const Value.absent(),
     Value<String?> location = const Value.absent(),
     String? searchText,
@@ -1062,6 +1101,7 @@ class Product extends DataClass implements Insertable<Product> {
     priceCents: priceCents ?? this.priceCents,
     saleUnit: saleUnit ?? this.saleUnit,
     stock: stock ?? this.stock,
+    tracksStock: tracksStock ?? this.tracksStock,
     minStock: minStock.present ? minStock.value : this.minStock,
     location: location.present ? location.value : this.location,
     searchText: searchText ?? this.searchText,
@@ -1084,6 +1124,9 @@ class Product extends DataClass implements Insertable<Product> {
           : this.priceCents,
       saleUnit: data.saleUnit.present ? data.saleUnit.value : this.saleUnit,
       stock: data.stock.present ? data.stock.value : this.stock,
+      tracksStock: data.tracksStock.present
+          ? data.tracksStock.value
+          : this.tracksStock,
       minStock: data.minStock.present ? data.minStock.value : this.minStock,
       location: data.location.present ? data.location.value : this.location,
       searchText: data.searchText.present
@@ -1107,6 +1150,7 @@ class Product extends DataClass implements Insertable<Product> {
           ..write('priceCents: $priceCents, ')
           ..write('saleUnit: $saleUnit, ')
           ..write('stock: $stock, ')
+          ..write('tracksStock: $tracksStock, ')
           ..write('minStock: $minStock, ')
           ..write('location: $location, ')
           ..write('searchText: $searchText')
@@ -1128,6 +1172,7 @@ class Product extends DataClass implements Insertable<Product> {
     priceCents,
     saleUnit,
     stock,
+    tracksStock,
     minStock,
     location,
     searchText,
@@ -1148,6 +1193,7 @@ class Product extends DataClass implements Insertable<Product> {
           other.priceCents == this.priceCents &&
           other.saleUnit == this.saleUnit &&
           other.stock == this.stock &&
+          other.tracksStock == this.tracksStock &&
           other.minStock == this.minStock &&
           other.location == this.location &&
           other.searchText == this.searchText);
@@ -1166,6 +1212,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
   final Value<int> priceCents;
   final Value<SaleUnit> saleUnit;
   final Value<double> stock;
+  final Value<bool> tracksStock;
   final Value<double?> minStock;
   final Value<String?> location;
   final Value<String> searchText;
@@ -1183,6 +1230,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.priceCents = const Value.absent(),
     this.saleUnit = const Value.absent(),
     this.stock = const Value.absent(),
+    this.tracksStock = const Value.absent(),
     this.minStock = const Value.absent(),
     this.location = const Value.absent(),
     this.searchText = const Value.absent(),
@@ -1201,6 +1249,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     required int priceCents,
     this.saleUnit = const Value.absent(),
     this.stock = const Value.absent(),
+    this.tracksStock = const Value.absent(),
     this.minStock = const Value.absent(),
     this.location = const Value.absent(),
     this.searchText = const Value.absent(),
@@ -1222,6 +1271,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Expression<int>? priceCents,
     Expression<int>? saleUnit,
     Expression<double>? stock,
+    Expression<bool>? tracksStock,
     Expression<double>? minStock,
     Expression<String>? location,
     Expression<String>? searchText,
@@ -1240,6 +1290,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       if (priceCents != null) 'price_cents': priceCents,
       if (saleUnit != null) 'sale_unit': saleUnit,
       if (stock != null) 'stock': stock,
+      if (tracksStock != null) 'tracks_stock': tracksStock,
       if (minStock != null) 'min_stock': minStock,
       if (location != null) 'location': location,
       if (searchText != null) 'search_text': searchText,
@@ -1260,6 +1311,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Value<int>? priceCents,
     Value<SaleUnit>? saleUnit,
     Value<double>? stock,
+    Value<bool>? tracksStock,
     Value<double?>? minStock,
     Value<String?>? location,
     Value<String>? searchText,
@@ -1278,6 +1330,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       priceCents: priceCents ?? this.priceCents,
       saleUnit: saleUnit ?? this.saleUnit,
       stock: stock ?? this.stock,
+      tracksStock: tracksStock ?? this.tracksStock,
       minStock: minStock ?? this.minStock,
       location: location ?? this.location,
       searchText: searchText ?? this.searchText,
@@ -1326,6 +1379,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     if (stock.present) {
       map['stock'] = Variable<double>(stock.value);
     }
+    if (tracksStock.present) {
+      map['tracks_stock'] = Variable<bool>(tracksStock.value);
+    }
     if (minStock.present) {
       map['min_stock'] = Variable<double>(minStock.value);
     }
@@ -1356,6 +1412,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
           ..write('priceCents: $priceCents, ')
           ..write('saleUnit: $saleUnit, ')
           ..write('stock: $stock, ')
+          ..write('tracksStock: $tracksStock, ')
           ..write('minStock: $minStock, ')
           ..write('location: $location, ')
           ..write('searchText: $searchText, ')
@@ -7177,6 +7234,7 @@ typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
   required int priceCents,
   Value<SaleUnit> saleUnit,
   Value<double> stock,
+  Value<bool> tracksStock,
   Value<double?> minStock,
   Value<String?> location,
   Value<String> searchText,
@@ -7195,6 +7253,7 @@ typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
   Value<int> priceCents,
   Value<SaleUnit> saleUnit,
   Value<double> stock,
+  Value<bool> tracksStock,
   Value<double?> minStock,
   Value<String?> location,
   Value<String> searchText,
@@ -7398,6 +7457,11 @@ class $$ProductsTableFilterComposer
 
   ColumnFilters<double> get stock => $composableBuilder(
     column: $table.stock,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get tracksStock => $composableBuilder(
+    column: $table.tracksStock,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7654,6 +7718,11 @@ class $$ProductsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get tracksStock => $composableBuilder(
+    column: $table.tracksStock,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get minStock => $composableBuilder(
     column: $table.minStock,
     builder: (column) => ColumnOrderings(column),
@@ -7738,6 +7807,11 @@ class $$ProductsTableAnnotationComposer
 
   GeneratedColumn<double> get stock =>
       $composableBuilder(column: $table.stock, builder: (column) => column);
+
+  GeneratedColumn<bool> get tracksStock => $composableBuilder(
+    column: $table.tracksStock,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<double> get minStock =>
       $composableBuilder(column: $table.minStock, builder: (column) => column);
@@ -7973,6 +8047,7 @@ class $$ProductsTableTableManager
                 Value<int> priceCents = const Value.absent(),
                 Value<SaleUnit> saleUnit = const Value.absent(),
                 Value<double> stock = const Value.absent(),
+                Value<bool> tracksStock = const Value.absent(),
                 Value<double?> minStock = const Value.absent(),
                 Value<String?> location = const Value.absent(),
                 Value<String> searchText = const Value.absent(),
@@ -7990,6 +8065,7 @@ class $$ProductsTableTableManager
                 priceCents: priceCents,
                 saleUnit: saleUnit,
                 stock: stock,
+                tracksStock: tracksStock,
                 minStock: minStock,
                 location: location,
                 searchText: searchText,
@@ -8009,6 +8085,7 @@ class $$ProductsTableTableManager
                 required int priceCents,
                 Value<SaleUnit> saleUnit = const Value.absent(),
                 Value<double> stock = const Value.absent(),
+                Value<bool> tracksStock = const Value.absent(),
                 Value<double?> minStock = const Value.absent(),
                 Value<String?> location = const Value.absent(),
                 Value<String> searchText = const Value.absent(),
@@ -8026,6 +8103,7 @@ class $$ProductsTableTableManager
                 priceCents: priceCents,
                 saleUnit: saleUnit,
                 stock: stock,
+                tracksStock: tracksStock,
                 minStock: minStock,
                 location: location,
                 searchText: searchText,

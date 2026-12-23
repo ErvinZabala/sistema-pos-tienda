@@ -68,7 +68,7 @@ void main() {
       ),
     );
     await settle();
-    await tap(find.text('Vender'));
+    await tap(find.byTooltip('Vender'));
 
     // Una caja de cerveza.
     await tap(find.text('Buscar'));
@@ -103,7 +103,7 @@ void main() {
     expect(await stock(rice), 0);
 
     await tap(find.text('Ir al inicio'));
-    expect(find.text('Vender'), findsOneWidget); // carrito vacío
+    expect(find.byTooltip('Vender'), findsOneWidget); // carrito vacío
 
     router.push('/sales');
     await settle();

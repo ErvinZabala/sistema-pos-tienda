@@ -236,11 +236,13 @@ void main() {
     await d.customStatement('DROP TABLE stock_lots');
     await d.customStatement('DROP TABLE suppliers');
     await d.customStatement('ALTER TABLE product_packages DROP COLUMN barcode');
+    await d.customStatement('ALTER TABLE products DROP COLUMN tracks_stock');
     await d.customStatement('PRAGMA user_version = 3');
     await d.close();
 
     d = AppDatabase(NativeDatabase(file));
     expect((await d.productById(id))!.stock, 12.5);
+    expect((await d.productById(id))!.tracksStock, isTrue);
     expect((await d.watchLots(id).first).single.lot.remainingQty, 12.5);
     await d.removeStock(productId: id, qty: 2.5, reason: 'Otro');
     expect((await d.productById(id))!.stock, 10);

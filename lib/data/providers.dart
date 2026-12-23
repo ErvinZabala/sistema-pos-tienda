@@ -34,6 +34,12 @@ final productDetailProvider = StreamProvider.family<ProductDetail?, String>(
   (ref, id) => ref.watch(dbProvider).watchProductDetail(id),
 );
 
+/// Los tamaños de un mismo producto (nombre y marca iguales).
+final familyProvider = StreamProvider.autoDispose
+    .family<List<Product>, ({String name, String? brand})>(
+      (ref, f) => ref.watch(dbProvider).watchFamily(f.name, f.brand),
+    );
+
 /// Búsqueda: (texto, sección opcional).
 final searchProvider =
     StreamProvider.family<

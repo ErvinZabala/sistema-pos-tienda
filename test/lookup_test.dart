@@ -1,0 +1,214 @@
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sistema_pos_tienda/app.dart';
+import 'package:sistema_pos_tienda/data/db/database.dart';
+import 'package:sistema_pos_tienda/data/product_recognizer.dart';
+import 'package:sistema_pos_tienda/data/providers.dart';
+import 'package:sistema_pos_tienda/ui/identify_screen.dart';
+
+/// Consultar precios: tamaños juntos, reconocer por foto y registro rápido.
+void main() {
+  setUpAll(() => initializeDateFormatting('es'));
+
+  late AppDatabase db;
+  late String section;
+
+  Future<String> add(
+    String name,
+    String? size,
+    int price, {
+    double stock = 0,
+  }) => db.saveProduct(
+    ProductDraft(
+      sectionId: section,
+      name: name,
+      presentation: size,
+      priceCents: price,
+      stock: stock,
+    ),
+  );
+
+  // Color puro en un casillero del histograma.
+  List<double> color(int bin) => List.generate(28, (i) => i == bin ? 1.0 : 0.0);
+  const red = 1, blue = 15;
+
+  Future<void> photo(String id, int bin, String text) => db.addFingerprint(
+    productId: id,
+    histogram: Fingerprint(color(bin), '').histogramText,
+    ocrText: text,
+  );
+
+  Future<List<String>> names(int bin, String text) async => [
+    for (final c in await ProductRecognizer.rank(
+      db,
+      Fingerprint(color(bin), text),
+    ))
+      c.items.first.product.name,
+  ];
+
+  group('datos', () {
+    setUp(() async {
+      db = AppDatabase(NativeDatabase.memory());
+      section = (await db.allSections()).first.id;
+    });
+    tearDown(() => db.close());
+
+    test('la foto de un tamaño muestra todos, por precio', () async {
+      await add('Coca-Cola', '3 L', 1700);
+      final two = await add('Coca-Cola', '2 L', 1300);
+      await add('coca-cola ', '1 L', 800);
+      await photo(two, red, 'coca cola sabor original');
+      final r = await ProductRecognizer.rank(
+        db,
+        Fingerprint(color(red), 'coca cola'),
+      );
+      expect(r.single.items.map((i) => i.product.presentation), [
+        '1 L',
+        '2 L',
+        '3 L',
+      ]);
+    });
+
+    test('otro sabor se reconoce por la marca, no por el color', () async {
+      final power = await add('Power', '500 ml', 800);
+      final soda = await add('Fanta', '500 ml', 700);
+      await photo(power, blue, 'power bebida isotonica contenido neto');
+      await photo(soda, red, 'fanta bebida gaseosa contenido neto');
+      // Power rojo: el color es el de la Fanta.
+      expect((await names(red, 'power bebida contenido neto')).first, 'Power');
+      expect((await names(red, 'p0wer')).first, 'Power');
+    });
+
+    test('las palabras comunes no hacen ganar a un producto', () async {
+      final milk = await add('Leche', '1 L', 800);
+      final oil = await add('Aceite Fino', '1 L', 1500);
+      await photo(milk, blue, 'industria boliviana contenido neto vence');
+      await photo(oil, red, 'fino');
+      expect(
+        (await names(blue, 'industria boliviana contenido neto fino')).first,
+        'Aceite Fino',
+      );
+    });
+
+    test('solo con precio no está agotado ni avisa', () async {
+      final a = await add('Pan', null, 100);
+      final b = await add('Arroz', '1 kg', 900, stock: 2);
+      expect((await db.productById(a))!.tracksStock, isFalse);
+      expect((await db.productById(b))!.tracksStock, isTrue);
+      await db.setCountedStock(b, 0);
+      final alerts = await db.watchAlerts().first;
+      expect(alerts.out.map((p) => p.id), [b]);
+    });
+
+    test('el tamaño queda en el nombre de la venta', () async {
+      final id = await add('Coca-Cola', '2 L', 1300);
+      expect((await db.productById(id))!.fullName, 'Coca-Cola 2 L');
+      expect(
+        (await db.watchAudit().first).any(
+          (e) => e.targetName == 'Coca-Cola 2 L',
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  testWidgets('inicio, tamaños juntos y agregar otro tamaño', (tester) async {
+    tester.view.physicalSize = const Size(360 * 3, 780 * 3);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+    db = AppDatabase(NativeDatabase.memory());
+    late String one;
+    await tester.runAsync(() async {
+      section = (await db.allSections()).first.id;
+      one = await add('Coca-Cola', '1 L', 800);
+      await add('Coca-Cola', '2,5 L retornable', 123450);
+    });
+
+    Future<void> settle() async {
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> tap(Finder f) async {
+      await tester.ensureVisible(f);
+      await settle();
+      await tester.tap(f);
+      await settle();
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dbProvider.overrideWithValue(db)],
+        child: const App(),
+      ),
+    );
+    await settle();
+    expect(find.text('¿Cuánto cuesta?'), findsOneWidget);
+    expect(find.text('Sacar foto'), findsOneWidget);
+    expect(find.byIcon(Icons.qr_code_scanner), findsNothing);
+
+    await tap(find.text('Buscar'));
+    await tester.enterText(find.byType(TextField), 'coca');
+    await settle();
+    expect(find.textContaining('Agotado'), findsNothing);
+    expect(find.textContaining('1 L'), findsOneWidget);
+
+    router.push('/product/$one');
+    await settle();
+    await tap(find.text('Agregar otro tamaño'));
+    expect(find.text('Coca-Cola'), findsWidgets);
+
+    // Mismo tamaño: avisa antes de duplicar.
+    Finder field(String label) => find.widgetWithText(TextFormField, label);
+    await tester.enterText(field('Tamaño'), '1 l');
+    await tester.enterText(field('Precio de venta *'), '17');
+    await tap(find.textContaining('Guardar').last);
+    expect(find.text('Ya está registrado'), findsOneWidget);
+    await tap(find.text('Corregir'));
+    await tester.enterText(field('Tamaño'), '3 L');
+    await tap(find.textContaining('Guardar').last);
+
+    final family = (await tester.runAsync(
+      () => db.watchFamily('Coca-Cola', null).first,
+    ))!;
+    expect(family.map((p) => p.presentation), [
+      '1 L',
+      '3 L',
+      '2,5 L retornable',
+    ]);
+    expect(find.text('Todos los tamaños'), findsOneWidget);
+
+    // Tarjeta de resultado de la foto, en pantalla chica y letra grande.
+    final items = (await tester.runAsync(db.allProductItems))!;
+    Product? chosen;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [
+              FamilyCard(items: items, best: true, onTap: (p) => chosen = p),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Lo más parecido'), findsOneWidget);
+    await tester.tap(find.text('1 L'));
+    expect(chosen?.id, one);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(db.close);
+  });
+}
