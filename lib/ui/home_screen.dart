@@ -56,6 +56,10 @@ class HomeScreen extends ConsumerWidget {
                   switch (v) {
                     case 'order':
                       showReorderSections(context, ref);
+                    case 'send':
+                      context.push('/send');
+                    case 'receive':
+                      context.push('/receive');
                     case 'sales':
                       context.push('/sales');
                     case 'suppliers':
@@ -67,6 +71,22 @@ class HomeScreen extends ConsumerWidget {
                   }
                 },
                 itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'send',
+                    child: ListTile(
+                      leading: Icon(Icons.upload_outlined),
+                      title: Text('Enviar productos'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'receive',
+                    child: ListTile(
+                      leading: Icon(Icons.download_outlined),
+                      title: Text('Recibir productos'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
                   PopupMenuItem(
                     value: 'sales',
                     child: ListTile(

@@ -217,7 +217,7 @@ class _Summary extends StatelessWidget {
       if (perUnit != null)
         'Le cuesta ${formatBs(perUnit.round())} y vende a '
             '${formatBs(product.priceCents)}',
-      if (loss) '⚠️ Al precio actual no gana nada. Revise el precio de venta.',
+      if (loss) 'Al precio actual no gana nada. Revise el precio de venta.',
     ];
     if (lines.isEmpty) return const SizedBox.shrink();
     return Padding(

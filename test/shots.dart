@@ -13,8 +13,12 @@ import 'package:sistema_pos_tienda/app.dart';
 import 'package:sistema_pos_tienda/core/theme.dart';
 import 'package:sistema_pos_tienda/data/db/database.dart';
 import 'package:sistema_pos_tienda/data/providers.dart';
+import 'package:sistema_pos_tienda/data/transfer_file.dart';
+import 'package:sistema_pos_tienda/ui/audit_screen.dart';
 import 'package:sistema_pos_tienda/ui/identify_screen.dart';
+import 'package:sistema_pos_tienda/ui/receive_screen.dart';
 import 'package:sistema_pos_tienda/ui/section_form.dart';
+import 'package:sistema_pos_tienda/ui/send_screen.dart';
 
 Future<void> _fonts() async {
   final manifest =
@@ -143,6 +147,39 @@ void main() {
         ),
       ),
     );
+    await alone('7_enviar', const SendScreen());
+    // Un archivo con cosas nuevas y otro precio, para ver cómo se recibe.
+    final zip = '${Directory.systemTemp.path}/muestra_envio.zip';
+    await tester.runAsync(() async {
+      final f = await db.buildTransfer({
+        for (final i in items) i.product.id,
+      }, withPhotos: false);
+      final x = f.products;
+      TransferProduct copy(TransferProduct o, String id, String n, int c) =>
+          TransferProduct(
+            id: id,
+            sectionId: o.sectionId,
+            name: n,
+            presentation: o.presentation,
+            priceCents: c,
+            saleUnit: o.saleUnit,
+            changedAt: DateTime.now().add(const Duration(minutes: 1)),
+          );
+      await TransferFile(
+        createdAt: DateTime.now(),
+        author: 'Dueña',
+        withPhotos: false,
+        sections: f.sections,
+        products: [
+          copy(x.first, 'n1', 'Fanta', 1200),
+          copy(x.first, 'n2', 'Sprite', 1200),
+          copy(x.first, x.first.id, x.first.name, x.first.priceCents + 150),
+          ...x.skip(2),
+        ],
+      ).write(zip, photosDir: Directory.systemTemp.path);
+    });
+    await alone('8_recibir', ReceiveScreen(path: zip));
+    await alone('9_registro', const AuditScreen());
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
     await tester.runAsync(db.close);

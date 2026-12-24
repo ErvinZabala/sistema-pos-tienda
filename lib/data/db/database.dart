@@ -50,10 +50,10 @@ class ProductDetail {
 extension ProductNames on Product {
   /// Nombre con el tamaño ("Coca-Cola 2 L"): los tamaños de un producto
   /// comparten el nombre, y sin esto no se distinguen en una lista.
-  String get fullName => _fullName(name, presentation);
+  String get fullName => productFullName(name, presentation);
 }
 
-String _fullName(String name, String? size) =>
+String productFullName(String name, String? size) =>
     [name, size?.trim() ?? ''].where((t) => t.isNotEmpty).join(' ');
 
 /// Presentación tal como llega del formulario (caja, paquete, maple...).
@@ -124,6 +124,9 @@ class Actor {
 
   /// Costos, ganancias y proveedores: Dueña y Encargado, no el Ayudante.
   bool get canSeeCosts => role != 'helper';
+
+  /// Enviar y recibir productos por archivo.
+  bool get canTransfer => role != 'helper';
 
   static const owner = Actor(id: 'local-owner', name: 'Dueña', role: 'owner');
 }
@@ -385,6 +388,8 @@ class AppDatabase extends _$AppDatabase {
           .get();
 
   Future<void> saveSection({
+    /// Id para una sección nueva que viene de otro celular.
+    String? newSectionId,
     String? id,
     required String name,
     required String icon,
@@ -413,21 +418,21 @@ class AppDatabase extends _$AppDatabase {
         final last = await (selectOnly(
           sections,
         )..addColumns([maxOrder])).map((r) => r.read(maxOrder)).getSingle();
-        final newSectionId = newId();
+        final sectionId = newSectionId ?? newId();
         await into(sections).insert(
           SectionsCompanion.insert(
-            id: newSectionId,
+            id: sectionId,
             name: trimmed,
             icon: Value(icon),
             color: Value(color),
             sortOrder: Value((last ?? -1) + 1),
           ),
         );
-        final created = (await sectionById(newSectionId))!;
+        final created = (await sectionById(sectionId))!;
         await writeAudit(
           action: AuditAction.sectionCreated,
           entityType: 'section',
-          entityId: newSectionId,
+          entityId: sectionId,
           entityName: trimmed,
           after: created.toJson(),
         );
@@ -697,7 +702,9 @@ class AppDatabase extends _$AppDatabase {
         ),
         updatedAt: Value(now),
       );
-      if (d.id == null) {
+      // Un id que no existe es un producto recibido de otro celular: conserva
+      // su id para reconocerlo la próxima vez.
+      if (before == null) {
         await into(products).insert(companion.copyWith(createdAt: Value(now)));
       } else {
         await (update(
@@ -767,7 +774,7 @@ class AppDatabase extends _$AppDatabase {
           action: AuditAction.productCreated,
           entityType: 'product',
           entityId: id,
-          entityName: _fullName(name, d.presentation),
+          entityName: productFullName(name, d.presentation),
           after: after.toJson(),
         );
         if (d.stock > 0) {
@@ -784,7 +791,7 @@ class AppDatabase extends _$AppDatabase {
               : AuditAction.productUpdated,
           entityType: 'product',
           entityId: id,
-          entityName: _fullName(name, d.presentation),
+          entityName: productFullName(name, d.presentation),
           before: before.toJson(),
           after: after.toJson(),
         );

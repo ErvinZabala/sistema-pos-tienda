@@ -9,11 +9,13 @@ import 'ui/home_screen.dart';
 import 'ui/identify_screen.dart';
 import 'ui/product_detail_screen.dart';
 import 'ui/product_form_screen.dart';
+import 'ui/receive_screen.dart';
 import 'ui/sale_screen.dart';
 import 'ui/sales_screen.dart';
 import 'ui/scanner_screen.dart';
 import 'ui/search_screen.dart';
 import 'ui/section_screen.dart';
+import 'ui/send_screen.dart';
 import 'ui/stock_adjust_screen.dart';
 import 'ui/stock_in_screen.dart';
 import 'ui/suppliers_screen.dart';
@@ -51,6 +53,8 @@ final router = GoRouter(
     ),
     GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
     GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersScreen()),
+    GoRoute(path: '/send', builder: (_, _) => const SendScreen()),
+    GoRoute(path: '/receive', builder: (_, _) => const ReceiveScreen()),
     GoRoute(path: '/trash', builder: (_, _) => const TrashScreen()),
     GoRoute(
       path: '/section/:id',

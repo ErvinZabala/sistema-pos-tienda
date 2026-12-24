@@ -39,7 +39,7 @@ flutter run                   # con un celular Android conectado
 | 4 | Inventario por lotes, vencimientos, alertas y proveedores | ✅ |
 | 5 | Ventas: carrito, cobro, historial y resumen del día (el PIN de ayudantes va con la etapa 8) | ✅ |
 | 6 | Consulta de precios: tamaños juntos, registro rápido, sin códigos de barras | ✅ |
-| 7 | Enviar y recibir productos por archivo, sin internet | ⏳ |
+| 7 | Enviar y recibir productos por archivo, sin internet | ✅ |
 | 8 | Usuarios y nube | ⏳ |
 | 9 | Avisar a la dueña lo no registrado y cambiar varios precios a la vez | ⏳ |
 | 10 | Publicación e instalación en los celulares | ⏳ |

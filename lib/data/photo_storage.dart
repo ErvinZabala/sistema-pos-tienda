@@ -22,6 +22,11 @@ class PhotoStorage {
     instance = PhotoStorage._(dir);
   }
 
+  /// Para pruebas: usar otra carpeta.
+  static void initAt(Directory dir) => instance = PhotoStorage._(dir);
+
+  String get path => _dir.path;
+
   File resolve(String relativePath) => File(p.join(_dir.path, relativePath));
 
   /// Copia y comprime la foto elegida. Devuelve la ruta relativa.

@@ -46,13 +46,13 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
             selected: _kind,
             label: (k) => switch (k) {
               AuditKind.all => 'Todos',
-              AuditKind.prices => '💲 Precios',
-              AuditKind.stock => '📦 Stock',
+              AuditKind.prices => 'Precios',
+              AuditKind.stock => 'Stock',
               AuditKind.products => 'Productos',
               AuditKind.sections => 'Secciones',
               AuditKind.suppliers => 'Proveedores',
-              AuditKind.deletions => '🗑️ Eliminados y anulados',
-              AuditKind.reverts => '↩️ Revertidos',
+              AuditKind.deletions => 'Eliminados y anulados',
+              AuditKind.reverts => 'Revertidos',
             },
             onChanged: (k) => setState(() => _kind = k),
           ),
@@ -174,7 +174,7 @@ class AuditTile extends ConsumerWidget {
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: theme.colorScheme.secondaryContainer,
-        child: Text(actionEmoji(e.action)),
+        child: Icon(actionIcon(e.action), color: theme.colorScheme.primary),
       ),
       title: Text(
         '${actionLabel(e.action)}: ${e.targetName}',
@@ -185,7 +185,7 @@ class AuditTile extends ConsumerWidget {
       subtitle: Text(
         [
           ?summary,
-          '${roleLabel(e.actorRole)} ${e.actorName} · ${DateFormat.Hm('es').format(e.at)}'
+          '${e.actorName} · ${DateFormat.Hm('es').format(e.at)}'
               '${reverted ? ' · revertido' : ''}',
         ].join('\n'),
       ),
@@ -215,13 +215,13 @@ Future<void> showAuditDetail(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '${actionEmoji(e.action)} ${actionLabel(e.action)}',
+              actionLabel(e.action),
               style: Theme.of(c).textTheme.titleLarge,
             ),
             Text(e.targetName, style: Theme.of(c).textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
-              '${roleLabel(e.actorRole)} ${e.actorName} · '
+              '${e.actorName} · '
               '${DateFormat("EEEE d 'de' MMMM, HH:mm", 'es').format(e.at)}',
               style: Theme.of(c).textTheme.bodySmall,
             ),
@@ -293,7 +293,7 @@ Future<void> showAuditDetail(
               )
             else if (e.revertedBy != null)
               const Text(
-                '↩️ Este cambio ya fue revertido.',
+                'Este cambio ya fue revertido.',
                 textAlign: TextAlign.center,
               ),
           ],
@@ -337,26 +337,22 @@ String dayLabel(DateTime at) {
   return s[0].toUpperCase() + s.substring(1);
 }
 
-String roleLabel(String role) => switch (role) {
-  'owner' => '👑',
-  'manager' => '🧑‍💼',
-  _ => '🙋',
-};
-
-String actionEmoji(AuditAction a) => switch (a) {
-  AuditAction.productCreated || AuditAction.sectionCreated => '➕',
-  AuditAction.productUpdated || AuditAction.sectionUpdated => '✏️',
-  AuditAction.priceChanged => '💲',
-  AuditAction.productDeleted || AuditAction.sectionDeleted => '🗑️',
-  AuditAction.productRestored || AuditAction.sectionRestored => '♻️',
-  AuditAction.reverted => '↩️',
-  AuditAction.stockIn => '📥',
-  AuditAction.stockOut => '📤',
-  AuditAction.lotUpdated => '📅',
+IconData actionIcon(AuditAction a) => switch (a) {
+  AuditAction.productCreated || AuditAction.sectionCreated => Icons.add,
+  AuditAction.productUpdated ||
+  AuditAction.sectionUpdated => Icons.edit_outlined,
+  AuditAction.priceChanged => Icons.sell_outlined,
+  AuditAction.productDeleted ||
+  AuditAction.sectionDeleted => Icons.delete_outline,
+  AuditAction.productRestored || AuditAction.sectionRestored => Icons.restore,
+  AuditAction.reverted => Icons.undo,
+  AuditAction.stockIn => Icons.add_box_outlined,
+  AuditAction.stockOut => Icons.indeterminate_check_box_outlined,
+  AuditAction.lotUpdated => Icons.event_outlined,
   AuditAction.supplierCreated ||
   AuditAction.supplierUpdated ||
-  AuditAction.supplierDeleted => '🚚',
-  AuditAction.saleVoided => '🚫',
+  AuditAction.supplierDeleted => Icons.local_shipping_outlined,
+  AuditAction.saleVoided => Icons.block,
 };
 
 String actionLabel(AuditAction a) => switch (a) {

@@ -8,6 +8,7 @@ import 'db/sales.dart';
 export 'db/audit.dart';
 export 'db/inventory.dart';
 export 'db/sales.dart';
+export 'db/transfer.dart';
 
 /// Base de datos única de la app.
 final dbProvider = Provider<AppDatabase>((ref) {
