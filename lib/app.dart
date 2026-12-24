@@ -1,8 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/theme.dart';
+import 'data/account.dart';
 import 'data/opened_file.dart';
+import 'ui/account_screens.dart';
 import 'ui/alerts_screen.dart';
 import 'ui/audit_screen.dart';
 import 'ui/charge_screen.dart';
@@ -56,6 +59,12 @@ final router = GoRouter(
     ),
     GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
     GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersScreen()),
+    GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
+    GoRoute(
+      path: '/account/create',
+      builder: (_, _) => const CreateStoreScreen(),
+    ),
+    GoRoute(path: '/account/sign-in', builder: (_, _) => const SignInScreen()),
     GoRoute(path: '/customize', builder: (_, _) => const CustomizeScreen()),
     GoRoute(path: '/send', builder: (_, _) => const SendScreen()),
     GoRoute(
@@ -105,14 +114,14 @@ final router = GoRouter(
   ],
 );
 
-class App extends StatefulWidget {
+class App extends ConsumerStatefulWidget {
   const App({super.key});
 
   @override
-  State<App> createState() => _AppState();
+  ConsumerState<App> createState() => _AppState();
 }
 
-class _AppState extends State<App> {
+class _AppState extends ConsumerState<App> {
   @override
   void initState() {
     super.initState();
@@ -135,6 +144,10 @@ class _AppState extends State<App> {
 
   @override
   Widget build(BuildContext context) {
+    // Cerró sesión o le quitaron la cuenta: no se ve nada hasta entrar.
+    final locked = ref.watch(
+      accountProvider.select((a) => a?.signedOut ?? false),
+    );
     return MaterialApp.router(
       title: kAppName,
       debugShowCheckedModeBanner: false,
@@ -148,7 +161,18 @@ class _AppState extends State<App> {
       // botones flotantes y hojas inferiores.
       builder: (context, child) => ColoredBox(
         color: Theme.of(context).colorScheme.surface,
-        child: SafeArea(top: false, left: false, right: false, child: child!),
+        child: SafeArea(
+          top: false,
+          left: false,
+          right: false,
+          child: Stack(
+            children: [
+              // Se conserva por debajo, sin poder verse ni tocarse.
+              Offstage(offstage: locked, child: child),
+              if (locked) const LockScreen(),
+            ],
+          ),
+        ),
       ),
     );
   }

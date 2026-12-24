@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/features.dart';
 import '../core/theme.dart';
+import '../data/account.dart';
 import '../data/db/database.dart';
 import '../data/providers.dart';
 import 'section_form.dart';
@@ -19,6 +20,7 @@ class HomeScreen extends ConsumerWidget {
     final sections = ref.watch(sectionsProvider);
     final theme = Theme.of(context);
     final storeName = ref.watch(storeNameProvider);
+    final hasCloud = ref.watch(cloudProvider) != null;
     final cart = ref.watch(cartProvider);
     final alertCount = ref.watch(alertsProvider).value?.total ?? 0;
     return Scaffold(
@@ -61,6 +63,8 @@ class HomeScreen extends ConsumerWidget {
                   switch (v) {
                     case 'order':
                       showReorderSections(context, ref);
+                    case 'account':
+                      context.push('/account');
                     case 'customize':
                       context.push('/customize');
                     case 'send':
@@ -77,8 +81,17 @@ class HomeScreen extends ConsumerWidget {
                       context.push('/trash');
                   }
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
+                itemBuilder: (_) => [
+                  if (hasCloud)
+                    const PopupMenuItem(
+                      value: 'account',
+                      child: ListTile(
+                        leading: Icon(Icons.person_outline),
+                        title: Text('Mi cuenta'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  const PopupMenuItem(
                     value: 'send',
                     child: ListTile(
                       leading: Icon(Icons.upload_outlined),
@@ -86,7 +99,7 @@ class HomeScreen extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
-                  PopupMenuItem(
+                  const PopupMenuItem(
                     value: 'receive',
                     child: ListTile(
                       leading: Icon(Icons.download_outlined),
@@ -94,7 +107,7 @@ class HomeScreen extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
-                  PopupMenuItem(
+                  const PopupMenuItem(
                     value: 'sales',
                     child: ListTile(
                       leading: Icon(Icons.receipt_long_outlined),
@@ -102,7 +115,7 @@ class HomeScreen extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
-                  PopupMenuItem(
+                  const PopupMenuItem(
                     value: 'suppliers',
                     child: ListTile(
                       leading: Icon(Icons.local_shipping_outlined),
@@ -110,7 +123,7 @@ class HomeScreen extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
-                  PopupMenuItem(
+                  const PopupMenuItem(
                     value: 'audit',
                     child: ListTile(
                       leading: Icon(Icons.history),
@@ -118,7 +131,7 @@ class HomeScreen extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
-                  PopupMenuItem(
+                  const PopupMenuItem(
                     value: 'trash',
                     child: ListTile(
                       leading: Icon(Icons.delete_outline),
@@ -126,7 +139,7 @@ class HomeScreen extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
-                  PopupMenuItem(
+                  const PopupMenuItem(
                     value: 'order',
                     child: ListTile(
                       leading: Icon(Icons.swap_vert),
@@ -134,7 +147,7 @@ class HomeScreen extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
-                  PopupMenuItem(
+                  const PopupMenuItem(
                     value: 'customize',
                     child: ListTile(
                       leading: Icon(Icons.storefront),

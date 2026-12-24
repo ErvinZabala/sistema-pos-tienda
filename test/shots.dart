@@ -180,7 +180,9 @@ void main() {
       ).write(zip, photosDir: Directory.systemTemp.path);
     });
     await alone('8_recibir', ReceiveScreen(path: zip));
-    await tester.runAsync(() => db.setStoreName('Tienda Doña Rosa'));
+    await tester.runAsync(
+      () => db.saveSetting(AppDatabase.storeNameKey, 'Tienda Doña Rosa'),
+    );
     await tester.runAsync(
       () => precacheImage(
         const AssetImage('assets/logo.png'),

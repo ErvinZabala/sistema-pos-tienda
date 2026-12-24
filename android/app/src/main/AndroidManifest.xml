@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Cuentas y nube. Sin internet la app sigue funcionando. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Mi Tienda"
         android:name="${applicationName}"

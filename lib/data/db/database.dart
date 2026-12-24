@@ -290,17 +290,21 @@ class AppDatabase extends _$AppDatabase {
   // ───────────────────────── Personalizar ─────────────────────────
 
   static const maxStoreName = 40;
+  static const storeNameKey = 'store_name';
 
   /// Nombre propio de la tienda; null si todavía no lo pusieron.
   Stream<String?> watchStoreName() =>
-      (select(storeSettings)..where((s) => s.key.equals('store_name')))
+      (select(storeSettings)..where((s) => s.key.equals(storeNameKey)))
           .watchSingleOrNull()
           .map((s) => s?.value);
 
-  Future<void> setStoreName(String name) async {
+  /// El nombre limpio, o un error si no sirve o no le toca cambiarlo.
+  String checkStoreName(String name) {
     final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (!actor.canCustomize) {
-      throw DbValidationException('Solo la dueña puede cambiar el nombre.');
+      throw DbValidationException(
+        'Solo una cuenta principal puede cambiar el nombre.',
+      );
     }
     if (clean.isEmpty) {
       throw DbValidationException('Escriba el nombre de la tienda');
@@ -308,14 +312,21 @@ class AppDatabase extends _$AppDatabase {
     if (clean.length > maxStoreName) {
       throw DbValidationException('El nombre es muy largo');
     }
-    await into(storeSettings).insertOnConflictUpdate(
-      StoreSettingsCompanion.insert(
-        key: 'store_name',
-        value: clean,
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    return clean;
   }
+
+  Future<String?> getSetting(String key) async => (await (select(
+    storeSettings,
+  )..where((s) => s.key.equals(key))).getSingleOrNull())?.value;
+
+  Future<void> saveSetting(String key, String value) =>
+      into(storeSettings).insertOnConflictUpdate(
+        StoreSettingsCompanion.insert(
+          key: key,
+          value: value,
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
 
   /// Secciones iniciales acordadas con la tienda.
   Future<void> _seedSections() async {
