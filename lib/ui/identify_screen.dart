@@ -9,6 +9,7 @@ import '../data/db/database.dart';
 import '../data/photo_storage.dart';
 import '../data/product_recognizer.dart';
 import '../data/providers.dart';
+import '../data/worker_mode.dart';
 import 'widgets/cart_actions.dart';
 import 'widgets/product_widgets.dart';
 
@@ -248,14 +249,15 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
             // sugerencia a simple vista puede ser pura curiosidad.
             onTap: (p) => _choose(p, learn: _candidates[i].sure),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: TextButton.icon(
-            onPressed: _register,
-            icon: const Icon(Icons.add),
-            label: const Text('No está: registrarlo con esta foto'),
+        if (ref.watch(canEditProvider))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: TextButton.icon(
+              onPressed: _register,
+              icon: const Icon(Icons.add),
+              label: const Text('No está: registrarlo con esta foto'),
+            ),
           ),
-        ),
       ],
     );
   }

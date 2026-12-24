@@ -122,6 +122,9 @@ class Actor {
   /// 'owner' (Dueña), 'manager' (Encargado) o 'helper' (Ayudante).
   final String role;
 
+  /// Cambiar productos, precios, secciones o stock, y anular ventas.
+  bool get canEdit => role != 'helper';
+
   /// Costos, ganancias y proveedores: Dueña y Encargado, no el Ayudante.
   bool get canSeeCosts => role != 'helper';
 
@@ -308,14 +311,24 @@ class AppDatabase extends _$AppDatabase {
     if (clean.length > maxStoreName) {
       throw DbValidationException('El nombre es muy largo');
     }
-    await into(storeSettings).insertOnConflictUpdate(
-      StoreSettingsCompanion.insert(
-        key: 'store_name',
-        value: clean,
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    await saveSetting('store_name', clean);
   }
+
+  Future<String?> getSetting(String key) async => (await (select(
+    storeSettings,
+  )..where((s) => s.key.equals(key))).getSingleOrNull())?.value;
+
+  Future<void> saveSetting(String key, String value) =>
+      into(storeSettings).insertOnConflictUpdate(
+        StoreSettingsCompanion.insert(
+          key: key,
+          value: value,
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+
+  Future<void> deleteSetting(String key) =>
+      (delete(storeSettings)..where((s) => s.key.equals(key))).go();
 
   /// Secciones iniciales acordadas con la tienda.
   Future<void> _seedSections() async {
@@ -350,9 +363,16 @@ class AppDatabase extends _$AppDatabase {
 
   // ───────────────────────── Quién hace los cambios ─────────────────────────
 
-  /// Usuario que está usando la app. Hasta que exista el login (Etapa 6)
-  /// todo se registra a nombre de la Dueña.
+  /// Quien está usando la app: la Dueña o, en modo trabajador, el Ayudante.
   Actor actor = Actor.owner;
+
+  /// Último freno: aunque una pantalla se olvide de esconder un botón, un
+  /// Ayudante no puede cambiar nada.
+  void requireEditor() {
+    if (!actor.canEdit) {
+      throw DbValidationException('Para hacer eso hay que poner el PIN.');
+    }
+  }
 
   /// Escribe un movimiento en el registro. Devuelve su id.
   Future<String> writeAudit({
@@ -433,6 +453,7 @@ class AppDatabase extends _$AppDatabase {
     required String icon,
     required int color,
   }) async {
+    requireEditor();
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
       throw DbValidationException('El nombre es obligatorio');
@@ -504,6 +525,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Solo se puede eliminar una sección vacía (para no perder productos).
   Future<void> deleteSection(String id) async {
+    requireEditor();
     final count = products.id.count();
     final n =
         await (selectOnly(products)
@@ -539,6 +561,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Guarda el nuevo orden de las secciones (lista de ids en orden).
   Future<void> reorderSections(List<String> orderedIds) async {
+    requireEditor();
     await transaction(() async {
       for (var i = 0; i < orderedIds.length; i++) {
         await (update(
@@ -691,6 +714,7 @@ class AppDatabase extends _$AppDatabase {
   /// Crea o actualiza un producto con sus fotos, presentaciones y precios
   /// por mayor, todo en una sola transacción. Devuelve el id del producto.
   Future<String> saveProduct(ProductDraft d) async {
+    requireEditor();
     final name = d.name.trim();
     if (name.isEmpty) throw DbValidationException('El nombre es obligatorio');
     if (d.priceCents <= 0) {
@@ -840,6 +864,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Envía el producto a la papelera (borrado lógico).
   Future<void> deleteProduct(String id) async {
+    requireEditor();
     await transaction(() async {
       final before = await productById(id);
       final now = DateTime.now();

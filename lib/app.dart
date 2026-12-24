@@ -1,8 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/theme.dart';
 import 'data/opened_file.dart';
+import 'data/worker_mode.dart';
 import 'ui/alerts_screen.dart';
 import 'ui/audit_screen.dart';
 import 'ui/charge_screen.dart';
@@ -23,8 +25,22 @@ import 'ui/stock_in_screen.dart';
 import 'ui/suppliers_screen.dart';
 import 'ui/trash_screen.dart';
 import 'ui/widgets/product_widgets.dart';
+import 'ui/worker_screens.dart';
+
+/// Pantallas que un trabajador no puede abrir sin el PIN.
+final _editorOnly = RegExp(
+  r'^/(audit|sales|suppliers|customize|send|receive|trash|worker)(/|$)'
+  r'|^/product/new$|^/product/[^/]+/(edit|stock-in|stock-adjust)$',
+);
 
 final router = GoRouter(
+  redirect: (context, state) {
+    final canEdit = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(canEditProvider);
+    return !canEdit && _editorOnly.hasMatch(state.uri.path) ? '/' : null;
+  },
   routes: [
     GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
     GoRoute(
@@ -56,6 +72,8 @@ final router = GoRouter(
     ),
     GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
     GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersScreen()),
+    GoRoute(path: '/unlock', builder: (_, _) => const UnlockScreen()),
+    GoRoute(path: '/worker', builder: (_, _) => const WorkerModeScreen()),
     GoRoute(path: '/customize', builder: (_, _) => const CustomizeScreen()),
     GoRoute(path: '/send', builder: (_, _) => const SendScreen()),
     GoRoute(
@@ -105,21 +123,49 @@ final router = GoRouter(
   ],
 );
 
-class App extends StatefulWidget {
+class App extends ConsumerStatefulWidget {
   const App({super.key});
 
   @override
-  State<App> createState() => _AppState();
+  ConsumerState<App> createState() => _AppState();
 }
 
-class _AppState extends State<App> {
+class _AppState extends ConsumerState<App> {
+  late final AppLifecycleListener _life;
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
+
+  Future<void> _receive(String path) async {
+    if (!ref.read(canEditProvider)) {
+      final ok = await router.push<bool>('/unlock');
+      if (ok != true) return;
+    }
+    router.push('/receive', extra: path);
+  }
+
   @override
   void initState() {
     super.initState();
+    final worker = ref.read(workerModeProvider.notifier);
+    _life = AppLifecycleListener(
+      onPause: worker.left,
+      onResume: () {
+        if (!worker.cameBack()) return;
+        // Cierra también formularios y avisos que quedaron abiertos encima.
+        router.routerDelegate.navigatorKey.currentState?.popUntil(
+          (r) => r.settings is Page,
+        );
+        router.go('/');
+      },
+    );
     // Encima de lo que esté abierto, para no perder un formulario a medias.
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => OpenedFile.listen(
-        onFile: (path) => router.push('/receive', extra: path),
+        onFile: _receive,
         onError: () {
           final c = router.routerDelegate.navigatorKey.currentContext;
           if (c == null || !c.mounted) return;

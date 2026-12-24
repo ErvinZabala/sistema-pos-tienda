@@ -199,6 +199,7 @@ extension InventoryOps on AppDatabase {
     String? supplierId,
     String? reason,
   }) => transaction(() async {
+    requireEditor();
     final q = _round(qty);
     if (q <= 0) throw DbValidationException('La cantidad debe ser mayor a 0');
     final p = await _activeProduct(productId);
@@ -243,6 +244,7 @@ extension InventoryOps on AppDatabase {
     required String reason,
     String? lotId,
   }) => transaction(() async {
+    requireEditor();
     final q = _round(qty);
     if (q <= 0) throw DbValidationException('La cantidad debe ser mayor a 0');
     final p = await _activeProduct(productId);
@@ -338,6 +340,7 @@ extension InventoryOps on AppDatabase {
   /// Conteo: deja el stock en lo que realmente hay en el estante.
   Future<void> setCountedStock(String productId, double counted) =>
       transaction(() async {
+        requireEditor();
         final p = await _activeProduct(productId);
         final diff = _round(counted - p.stock);
         if (diff == 0) return;
@@ -351,6 +354,7 @@ extension InventoryOps on AppDatabase {
 
   Future<void> setLotExpiry(String lotId, DateTime? expiresAt) => transaction(
     () async {
+      requireEditor();
       final l = await lotById(lotId);
       if (l == null || l.expiresAt == expiresAt) return;
       final p = await _activeProduct(l.productId);
@@ -447,6 +451,7 @@ extension InventoryOps on AppDatabase {
     String? phone,
     String? note,
   }) => transaction(() async {
+    requireEditor();
     String? clean(String? s) =>
         (s == null || s.trim().isEmpty) ? null : s.trim();
     final n = name.trim();
@@ -498,6 +503,7 @@ extension InventoryOps on AppDatabase {
   });
 
   Future<void> deleteSupplier(String id) => transaction(() async {
+    requireEditor();
     final before = await supplierById(id);
     if (before == null || before.deletedAt != null) return;
     final now = DateTime.now();

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/features.dart';
 import '../core/money.dart';
 import '../data/providers.dart';
+import '../data/worker_mode.dart';
 import 'widgets/cart_actions.dart';
 import 'widgets/product_widgets.dart';
 
@@ -52,11 +53,12 @@ class SaleScreen extends ConsumerWidget {
               icon: const Icon(Icons.remove_shopping_cart_outlined),
               onPressed: () => _clear(context, ref),
             ),
-          IconButton(
-            tooltip: 'Ventas del día',
-            icon: const Icon(Icons.receipt_long_outlined),
-            onPressed: () => context.push('/sales'),
-          ),
+          if (ref.watch(canEditProvider))
+            IconButton(
+              tooltip: 'Ventas del día',
+              icon: const Icon(Icons.receipt_long_outlined),
+              onPressed: () => context.push('/sales'),
+            ),
         ],
       ),
       body: Column(

@@ -129,6 +129,7 @@ extension SalesOps on AppDatabase {
 
   /// Anula la venta: devuelve al stock lo que se descontó.
   Future<void> voidSale(String saleId) => transaction(() async {
+    requireEditor();
     final sale = await (select(
       sales,
     )..where((s) => s.id.equals(saleId))).getSingleOrNull();

@@ -14,12 +14,15 @@ import 'package:sistema_pos_tienda/core/theme.dart';
 import 'package:sistema_pos_tienda/data/db/database.dart';
 import 'package:sistema_pos_tienda/data/providers.dart';
 import 'package:sistema_pos_tienda/data/transfer_file.dart';
+import 'package:sistema_pos_tienda/data/worker_mode.dart';
 import 'package:sistema_pos_tienda/ui/audit_screen.dart';
 import 'package:sistema_pos_tienda/ui/customize_screen.dart';
 import 'package:sistema_pos_tienda/ui/identify_screen.dart';
+import 'package:sistema_pos_tienda/ui/product_detail_screen.dart';
 import 'package:sistema_pos_tienda/ui/receive_screen.dart';
 import 'package:sistema_pos_tienda/ui/section_form.dart';
 import 'package:sistema_pos_tienda/ui/send_screen.dart';
+import 'package:sistema_pos_tienda/ui/worker_screens.dart';
 
 Future<void> _fonts() async {
   final manifest =
@@ -189,7 +192,29 @@ void main() {
     );
     await alone('10_personalizar', const CustomizeScreen());
     await alone('9_registro', const AuditScreen());
+    await alone('11_modo_trabajador', const WorkerModeScreen());
+    await alone('12_pin', const UnlockScreen());
+    // La ficha como la ve un trabajador.
+    final c = ProviderContainer(overrides: [dbProvider.overrideWithValue(db)]);
+    await tester.runAsync(
+      () => c
+          .read(workerModeProvider.notifier)
+          .activate(name: 'Ana', pin: '1234', recoveryCode: '12345678'),
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          home: ProductDetailScreen(productId: coke),
+        ),
+      ),
+    );
+    await settle();
+    await shot('13_ficha_trabajador');
     await tester.pumpWidget(const SizedBox());
+    c.dispose();
     await tester.pump(const Duration(seconds: 5));
     await tester.runAsync(db.close);
   });

@@ -23,7 +23,7 @@ nombre, sin preguntar y sin internet.
 | # | Etapa | Qué hace | Estado |
 |---|---|---|---|
 | 9 | Prueba con productos reales | 15 a 20 productos parecidos entre sí, y envío entre dos celulares | 🔔 |
-| 10 | Modo trabajador con PIN | En el celular del trabajador solo se consulta y se vende; cambiar precios pide el PIN | ⏳ |
+| 10 | Modo trabajador con PIN | En el celular del trabajador solo se consulta y se vende; cambiar precios pide el PIN | 🔔 |
 | 11 | Precios más rápido | Cambiar varios precios a la vez y anotar lo que un trabajador no encontró | ⏳ |
 | 12 | Copia de seguridad completa | Todo en un archivo, también stock y ventas, por si se pierde el celular | ⏳ |
 | 13 | Publicar la app | Instalador más liviano, descarga desde GitHub y aviso de versión nueva | ⏳ |

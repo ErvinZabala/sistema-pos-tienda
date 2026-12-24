@@ -9,6 +9,7 @@ import '../core/theme.dart';
 import '../data/db/database.dart';
 import '../data/photo_storage.dart';
 import '../data/providers.dart';
+import '../data/worker_mode.dart';
 import 'widgets/cart_actions.dart';
 import 'widgets/date_field.dart';
 import 'widgets/product_widgets.dart';
@@ -80,6 +81,7 @@ class _Detail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final canEdit = ref.watch(canEditProvider);
     final p = d.product;
     final theme = Theme.of(context);
     final isKg = p.saleUnit == SaleUnit.kg;
@@ -91,19 +93,27 @@ class _Detail extends ConsumerWidget {
       appBar: AppBar(
         title: Text(d.section.name),
         actions: [
-          IconButton(
-            tooltip: 'Editar',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => context.push('/product/${p.id}/edit'),
-          ),
-          PopupMenuButton<String>(
-            onSelected: (v) {
-              if (v == 'delete') _delete(context, ref);
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'delete', child: Text('Eliminar')),
-            ],
-          ),
+          if (!canEdit)
+            IconButton(
+              tooltip: 'Cambiar con PIN',
+              icon: const Icon(Icons.lock_outline),
+              onPressed: () => context.push('/unlock'),
+            )
+          else ...[
+            IconButton(
+              tooltip: 'Editar',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => context.push('/product/${p.id}/edit'),
+            ),
+            PopupMenuButton<String>(
+              onSelected: (v) {
+                if (v == 'delete') _delete(context, ref);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'delete', child: Text('Eliminar')),
+              ],
+            ),
+          ],
         ],
       ),
       body: ListView(
@@ -258,7 +268,7 @@ class _Detail extends ConsumerWidget {
                       ? 'Stock bajo'
                       : null,
                 ),
-                _StockActions(product: p, packageId: scanned?.id),
+                if (canEdit) _StockActions(product: p, packageId: scanned?.id),
                 _Lots(product: p, unitLabel: unitLabel),
                 const SizedBox(height: 16),
                 SoftCard(
@@ -294,7 +304,7 @@ class _Detail extends ConsumerWidget {
                     ),
                   ],
                 ),
-                _PriceHistory(productId: p.id),
+                if (canEdit) _PriceHistory(productId: p.id),
               ],
             ),
           ),
@@ -366,13 +376,15 @@ class _OtherSizes extends ConsumerWidget {
             ],
           ),
         ],
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: const Size(64, 52)),
-          icon: const Icon(Icons.add),
-          label: const Text('Agregar otro tamaño'),
-          onPressed: () => context.push('/product/new?like=${product.id}'),
-        ),
+        if (ref.watch(canEditProvider)) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(64, 52)),
+            icon: const Icon(Icons.add),
+            label: const Text('Agregar otro tamaño'),
+            onPressed: () => context.push('/product/new?like=${product.id}'),
+          ),
+        ],
       ],
     );
   }
@@ -447,38 +459,40 @@ class _Lots extends ConsumerWidget {
                 if (l.supplierName != null) l.supplierName!,
               ].join(' · '),
             ),
-            trailing: PopupMenuButton<String>(
-              tooltip: 'Opciones del lote',
-              onSelected: (v) async {
-                final db = ref.read(dbProvider);
-                switch (v) {
-                  case 'date':
-                    final d = await pickExpiry(context, l.lot.expiresAt);
-                    if (d != null) await db.setLotExpiry(l.lot.id, d);
-                  case 'nodate':
-                    await db.setLotExpiry(l.lot.id, null);
-                  case 'remove':
-                    context.push(
-                      '/product/${product.id}/stock-adjust?lot=${l.lot.id}',
-                    );
-                }
-              },
-              itemBuilder: (_) => [
-                const PopupMenuItem(
-                  value: 'date',
-                  child: Text('Cambiar vencimiento'),
-                ),
-                if (l.lot.expiresAt != null)
-                  const PopupMenuItem(
-                    value: 'nodate',
-                    child: Text('Quitar vencimiento'),
+            trailing: !ref.watch(canEditProvider)
+                ? null
+                : PopupMenuButton<String>(
+                    tooltip: 'Opciones del lote',
+                    onSelected: (v) async {
+                      final db = ref.read(dbProvider);
+                      switch (v) {
+                        case 'date':
+                          final d = await pickExpiry(context, l.lot.expiresAt);
+                          if (d != null) await db.setLotExpiry(l.lot.id, d);
+                        case 'nodate':
+                          await db.setLotExpiry(l.lot.id, null);
+                        case 'remove':
+                          context.push(
+                            '/product/${product.id}/stock-adjust?lot=${l.lot.id}',
+                          );
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: 'date',
+                        child: Text('Cambiar vencimiento'),
+                      ),
+                      if (l.lot.expiresAt != null)
+                        const PopupMenuItem(
+                          value: 'nodate',
+                          child: Text('Quitar vencimiento'),
+                        ),
+                      const PopupMenuItem(
+                        value: 'remove',
+                        child: Text('Dar de baja'),
+                      ),
+                    ],
                   ),
-                const PopupMenuItem(
-                  value: 'remove',
-                  child: Text('Dar de baja'),
-                ),
-              ],
-            ),
           ),
       ],
     );

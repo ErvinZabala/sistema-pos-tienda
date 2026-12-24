@@ -95,6 +95,7 @@ extension AuditOps on AppDatabase {
           .watch();
 
   Future<void> restoreProduct(String id) => transaction(() async {
+    requireEditor();
     final p = await productById(id);
     if (p == null || p.deletedAt == null) return;
     await _checkProductCanBeActive(p);
@@ -110,6 +111,7 @@ extension AuditOps on AppDatabase {
   });
 
   Future<void> restoreSection(String id) => transaction(() async {
+    requireEditor();
     final s = await sectionById(id);
     if (s == null || s.deletedAt == null) return;
     await _checkSectionNameFree(s);
@@ -136,6 +138,7 @@ extension AuditOps on AppDatabase {
   /// Deshace el movimiento [e]: deja el producto o la sección como estaba
   /// antes. Si hubo cambios posteriores, hay que revertir primero esos.
   Future<void> revert(AuditEntry e) => transaction(() async {
+    requireEditor();
     if (!canRevert(e)) {
       throw DbValidationException('Este movimiento ya fue revertido.');
     }

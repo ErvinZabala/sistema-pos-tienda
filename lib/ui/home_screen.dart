@@ -7,6 +7,7 @@ import '../core/features.dart';
 import '../core/theme.dart';
 import '../data/db/database.dart';
 import '../data/providers.dart';
+import '../data/worker_mode.dart';
 import 'section_form.dart';
 import 'widgets/product_widgets.dart';
 import 'widgets/section_style.dart';
@@ -19,6 +20,8 @@ class HomeScreen extends ConsumerWidget {
     final sections = ref.watch(sectionsProvider);
     final theme = Theme.of(context);
     final storeName = ref.watch(storeNameProvider);
+    final access = ref.watch(workerModeProvider);
+    final canEdit = ref.watch(canEditProvider);
     final cart = ref.watch(cartProvider);
     final alertCount = ref.watch(alertsProvider).value?.total ?? 0;
     return Scaffold(
@@ -61,6 +64,12 @@ class HomeScreen extends ConsumerWidget {
                   switch (v) {
                     case 'order':
                       showReorderSections(context, ref);
+                    case 'unlock':
+                      context.push('/unlock');
+                    case 'lock':
+                      ref.read(workerModeProvider.notifier).lock();
+                    case 'worker':
+                      context.push('/worker');
                     case 'customize':
                       context.push('/customize');
                     case 'send':
@@ -77,77 +86,42 @@ class HomeScreen extends ConsumerWidget {
                       context.push('/trash');
                   }
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                    value: 'send',
-                    child: ListTile(
-                      leading: Icon(Icons.upload_outlined),
-                      title: Text('Enviar productos'),
-                      contentPadding: EdgeInsets.zero,
+                itemBuilder: (_) => [
+                  for (final (value, icon, label) in [
+                    if (!canEdit)
+                      ('unlock', Icons.lock_open, 'Entrar con PIN')
+                    else ...[
+                      if (access == Access.unlocked)
+                        ('lock', Icons.lock_outline, 'Volver a trabajador'),
+                      ('send', Icons.upload_outlined, 'Enviar productos'),
+                      ('receive', Icons.download_outlined, 'Recibir productos'),
+                      ('sales', Icons.receipt_long_outlined, 'Ventas del día'),
+                      (
+                        'suppliers',
+                        Icons.local_shipping_outlined,
+                        'Proveedores',
+                      ),
+                      ('audit', Icons.history, 'Registro de movimientos'),
+                      ('trash', Icons.delete_outline, 'Papelera'),
+                      ('order', Icons.swap_vert, 'Ordenar secciones'),
+                      ('worker', Icons.badge_outlined, 'Modo trabajador'),
+                      ('customize', Icons.storefront, 'Personalizar'),
+                    ],
+                  ])
+                    PopupMenuItem(
+                      value: value,
+                      child: ListTile(
+                        leading: Icon(icon),
+                        title: Text(label),
+                        contentPadding: EdgeInsets.zero,
+                      ),
                     ),
-                  ),
-                  PopupMenuItem(
-                    value: 'receive',
-                    child: ListTile(
-                      leading: Icon(Icons.download_outlined),
-                      title: Text('Recibir productos'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'sales',
-                    child: ListTile(
-                      leading: Icon(Icons.receipt_long_outlined),
-                      title: Text('Ventas del día'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'suppliers',
-                    child: ListTile(
-                      leading: Icon(Icons.local_shipping_outlined),
-                      title: Text('Proveedores'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'audit',
-                    child: ListTile(
-                      leading: Icon(Icons.history),
-                      title: Text('Registro de movimientos'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'trash',
-                    child: ListTile(
-                      leading: Icon(Icons.delete_outline),
-                      title: Text('Papelera'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'order',
-                    child: ListTile(
-                      leading: Icon(Icons.swap_vert),
-                      title: Text('Ordenar secciones'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'customize',
-                    child: ListTile(
-                      leading: Icon(Icons.storefront),
-                      title: Text('Personalizar'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
                 ],
               ),
             ],
           ),
           const SliverToBoxAdapter(child: _Lookup()),
-          if (storeName.hasValue && storeName.value == null)
+          if (canEdit && storeName.hasValue && storeName.value == null)
             SliverToBoxAdapter(
               child: Card(
                 margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
@@ -173,11 +147,12 @@ class HomeScreen extends ConsumerWidget {
                       style: theme.textTheme.headlineSmall,
                     ),
                   ),
-                  TextButton.icon(
-                    onPressed: () => showSectionForm(context),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Nueva'),
-                  ),
+                  if (canEdit)
+                    TextButton.icon(
+                      onPressed: () => showSectionForm(context),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Nueva'),
+                    ),
                 ],
               ),
             ),
@@ -217,12 +192,12 @@ class HomeScreen extends ConsumerWidget {
 }
 
 /// Una sección: su color, su nombre y su ícono grande en la esquina.
-class _SectionCard extends StatelessWidget {
+class _SectionCard extends ConsumerWidget {
   const _SectionCard(this.item);
   final SectionWithCount item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = item.section;
     final tones = sectionTones(s.color);
     final n = item.productCount;
@@ -232,7 +207,9 @@ class _SectionCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.push('/section/${s.id}'),
-        onLongPress: () => showSectionForm(context, section: s),
+        onLongPress: ref.watch(canEditProvider)
+            ? () => showSectionForm(context, section: s)
+            : null,
         child: Stack(
           children: [
             Positioned(
