@@ -101,6 +101,42 @@ class BackgroundRemover {
     }
   }
 
+  /// El producto (o la foto entera, si no tiene fondo transparente) centrado
+  /// en un cuadro blanco de [side] píxeles, en RGBA.
+  static Future<Uint8List> squareRgba(Uint8List image, int side) async {
+    final codec = await ui.instantiateImageCodec(image, targetWidth: 512);
+    final img = (await codec.getNextFrame()).image;
+    codec.dispose();
+    try {
+      final box =
+          await _subjectBounds(img) ??
+          ui.Rect.fromLTWH(0, 0, img.width * 1.0, img.height * 1.0);
+      final scale =
+          side / (math.max(box.width, box.height) * (1 + 2 * _marginRatio));
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(recorder)
+        ..drawColor(const ui.Color(0xFFFFFFFF), ui.BlendMode.src)
+        ..drawImageRect(
+          img,
+          box,
+          ui.Rect.fromCenter(
+            center: ui.Offset(side / 2, side / 2),
+            width: box.width * scale,
+            height: box.height * scale,
+          ),
+          ui.Paint()..filterQuality = ui.FilterQuality.medium,
+        );
+      final picture = recorder.endRecording();
+      final out = await picture.toImage(side, side);
+      picture.dispose();
+      final data = await out.toByteData(format: ui.ImageByteFormat.rawRgba);
+      out.dispose();
+      return data!.buffer.asUint8List();
+    } finally {
+      img.dispose();
+    }
+  }
+
   static Future<ui.Image> _decode(Uint8List bytes) async {
     final codec = await ui.instantiateImageCodec(bytes);
     final frame = await codec.getNextFrame();

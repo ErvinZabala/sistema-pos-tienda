@@ -188,7 +188,12 @@ class TransferSection {
 }
 
 /// Lo que identifica un producto por foto; va aunque no se envíen las fotos.
-typedef TransferPrint = ({String? photo, String histogram, String text});
+typedef TransferPrint = ({
+  String? photo,
+  String histogram,
+  String text,
+  String shape,
+});
 
 class TransferProduct {
   TransferProduct({
@@ -256,7 +261,12 @@ class TransferProduct {
     ],
     'prints': [
       for (final f in prints)
-        {'photo': ?f.photo, 'histogram': f.histogram, 'text': f.text},
+        {
+          'photo': ?f.photo,
+          'histogram': f.histogram,
+          'text': f.text,
+          'shape': f.shape,
+        },
     ],
   };
 
@@ -295,6 +305,8 @@ class TransferProduct {
           photo: f['photo'] == null ? null : _photoName(f['photo']),
           histogram: f['histogram'] as String,
           text: f['text'] as String,
+          // Los archivos de antes no lo traen.
+          shape: f['shape'] as String? ?? '',
         ),
     ],
   );

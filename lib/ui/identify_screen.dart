@@ -236,8 +236,8 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: Text(
-              'No pude leer el nombre en el envase. Esto solo se parece en el '
-              'color: revise que sea el mismo.',
+              'No reconocí el nombre en el envase. Esto se parece a simple '
+              'vista: revise que sea el mismo.',
             ),
           ),
         for (var i = 0; i < _candidates.length; i++)
@@ -245,7 +245,7 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
             items: _candidates[i].items,
             best: i == 0 && _candidates[i].sure,
             // Solo se aprende de lo que se reconoció por su nombre: tocar una
-            // sugerencia por color puede ser pura curiosidad.
+            // sugerencia a simple vista puede ser pura curiosidad.
             onTap: (p) => _choose(p, learn: _candidates[i].sure),
           ),
         Padding(

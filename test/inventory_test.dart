@@ -231,6 +231,7 @@ void main() {
       ),
     );
     // Dejar el archivo como lo tenía la versión anterior de la app.
+    await d.customStatement('ALTER TABLE photo_fingerprints DROP COLUMN shape');
     await d.customStatement('DROP TABLE store_settings');
     await d.customStatement('DROP TABLE sale_items');
     await d.customStatement('DROP TABLE sales');

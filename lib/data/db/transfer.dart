@@ -148,6 +148,7 @@ extension TransferOps on AppDatabase {
                 photo: withPhotos ? f.photoPath : null,
                 histogram: f.histogram,
                 text: f.ocrText,
+                shape: f.shape,
               ),
           ],
         ),
@@ -343,6 +344,7 @@ extension TransferOps on AppDatabase {
         photoPath: photo,
         histogram: f.histogram,
         ocrText: f.text,
+        shape: f.shape,
       );
     }
   }

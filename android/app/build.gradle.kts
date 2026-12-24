@@ -75,3 +75,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Reconocer productos por su forma, sin internet (ShapeModel.kt).
+    implementation("com.google.ai.edge.litert:litert:1.4.2")
+}

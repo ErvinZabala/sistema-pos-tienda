@@ -3030,6 +3030,16 @@ class $PhotoFingerprintsTable extends PhotoFingerprints
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _shapeMeta = const VerificationMeta('shape');
+  @override
+  late final GeneratedColumn<String> shape = GeneratedColumn<String>(
+    'shape',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -3049,6 +3059,7 @@ class $PhotoFingerprintsTable extends PhotoFingerprints
     photoPath,
     histogram,
     ocrText,
+    shape,
     createdAt,
   ];
   @override
@@ -3096,6 +3107,12 @@ class $PhotoFingerprintsTable extends PhotoFingerprints
         ocrText.isAcceptableOrUnknown(data['ocr_text']!, _ocrTextMeta),
       );
     }
+    if (data.containsKey('shape')) {
+      context.handle(
+        _shapeMeta,
+        shape.isAcceptableOrUnknown(data['shape']!, _shapeMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -3131,6 +3148,10 @@ class $PhotoFingerprintsTable extends PhotoFingerprints
         DriftSqlType.string,
         data['${effectivePrefix}ocr_text'],
       )!,
+      shape: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shape'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -3153,6 +3174,9 @@ class PhotoFingerprint extends DataClass
   final String? photoPath;
   final String histogram;
   final String ocrText;
+
+  /// Aspecto de la foto (ver ShapeEmbedder). Vacío: falta calcularlo.
+  final String shape;
   final DateTime createdAt;
   const PhotoFingerprint({
     required this.id,
@@ -3160,6 +3184,7 @@ class PhotoFingerprint extends DataClass
     this.photoPath,
     required this.histogram,
     required this.ocrText,
+    required this.shape,
     required this.createdAt,
   });
   @override
@@ -3172,6 +3197,7 @@ class PhotoFingerprint extends DataClass
     }
     map['histogram'] = Variable<String>(histogram);
     map['ocr_text'] = Variable<String>(ocrText);
+    map['shape'] = Variable<String>(shape);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -3185,6 +3211,7 @@ class PhotoFingerprint extends DataClass
           : Value(photoPath),
       histogram: Value(histogram),
       ocrText: Value(ocrText),
+      shape: Value(shape),
       createdAt: Value(createdAt),
     );
   }
@@ -3200,6 +3227,7 @@ class PhotoFingerprint extends DataClass
       photoPath: serializer.fromJson<String?>(json['photoPath']),
       histogram: serializer.fromJson<String>(json['histogram']),
       ocrText: serializer.fromJson<String>(json['ocrText']),
+      shape: serializer.fromJson<String>(json['shape']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -3212,6 +3240,7 @@ class PhotoFingerprint extends DataClass
       'photoPath': serializer.toJson<String?>(photoPath),
       'histogram': serializer.toJson<String>(histogram),
       'ocrText': serializer.toJson<String>(ocrText),
+      'shape': serializer.toJson<String>(shape),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -3222,6 +3251,7 @@ class PhotoFingerprint extends DataClass
     Value<String?> photoPath = const Value.absent(),
     String? histogram,
     String? ocrText,
+    String? shape,
     DateTime? createdAt,
   }) => PhotoFingerprint(
     id: id ?? this.id,
@@ -3229,6 +3259,7 @@ class PhotoFingerprint extends DataClass
     photoPath: photoPath.present ? photoPath.value : this.photoPath,
     histogram: histogram ?? this.histogram,
     ocrText: ocrText ?? this.ocrText,
+    shape: shape ?? this.shape,
     createdAt: createdAt ?? this.createdAt,
   );
   PhotoFingerprint copyWithCompanion(PhotoFingerprintsCompanion data) {
@@ -3238,6 +3269,7 @@ class PhotoFingerprint extends DataClass
       photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
       histogram: data.histogram.present ? data.histogram.value : this.histogram,
       ocrText: data.ocrText.present ? data.ocrText.value : this.ocrText,
+      shape: data.shape.present ? data.shape.value : this.shape,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -3250,14 +3282,22 @@ class PhotoFingerprint extends DataClass
           ..write('photoPath: $photoPath, ')
           ..write('histogram: $histogram, ')
           ..write('ocrText: $ocrText, ')
+          ..write('shape: $shape, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, productId, photoPath, histogram, ocrText, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    productId,
+    photoPath,
+    histogram,
+    ocrText,
+    shape,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3267,6 +3307,7 @@ class PhotoFingerprint extends DataClass
           other.photoPath == this.photoPath &&
           other.histogram == this.histogram &&
           other.ocrText == this.ocrText &&
+          other.shape == this.shape &&
           other.createdAt == this.createdAt);
 }
 
@@ -3276,6 +3317,7 @@ class PhotoFingerprintsCompanion extends UpdateCompanion<PhotoFingerprint> {
   final Value<String?> photoPath;
   final Value<String> histogram;
   final Value<String> ocrText;
+  final Value<String> shape;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const PhotoFingerprintsCompanion({
@@ -3284,6 +3326,7 @@ class PhotoFingerprintsCompanion extends UpdateCompanion<PhotoFingerprint> {
     this.photoPath = const Value.absent(),
     this.histogram = const Value.absent(),
     this.ocrText = const Value.absent(),
+    this.shape = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3293,6 +3336,7 @@ class PhotoFingerprintsCompanion extends UpdateCompanion<PhotoFingerprint> {
     this.photoPath = const Value.absent(),
     required String histogram,
     this.ocrText = const Value.absent(),
+    this.shape = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -3304,6 +3348,7 @@ class PhotoFingerprintsCompanion extends UpdateCompanion<PhotoFingerprint> {
     Expression<String>? photoPath,
     Expression<String>? histogram,
     Expression<String>? ocrText,
+    Expression<String>? shape,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -3313,6 +3358,7 @@ class PhotoFingerprintsCompanion extends UpdateCompanion<PhotoFingerprint> {
       if (photoPath != null) 'photo_path': photoPath,
       if (histogram != null) 'histogram': histogram,
       if (ocrText != null) 'ocr_text': ocrText,
+      if (shape != null) 'shape': shape,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3324,6 +3370,7 @@ class PhotoFingerprintsCompanion extends UpdateCompanion<PhotoFingerprint> {
     Value<String?>? photoPath,
     Value<String>? histogram,
     Value<String>? ocrText,
+    Value<String>? shape,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -3333,6 +3380,7 @@ class PhotoFingerprintsCompanion extends UpdateCompanion<PhotoFingerprint> {
       photoPath: photoPath ?? this.photoPath,
       histogram: histogram ?? this.histogram,
       ocrText: ocrText ?? this.ocrText,
+      shape: shape ?? this.shape,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -3356,6 +3404,9 @@ class PhotoFingerprintsCompanion extends UpdateCompanion<PhotoFingerprint> {
     if (ocrText.present) {
       map['ocr_text'] = Variable<String>(ocrText.value);
     }
+    if (shape.present) {
+      map['shape'] = Variable<String>(shape.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -3373,6 +3424,7 @@ class PhotoFingerprintsCompanion extends UpdateCompanion<PhotoFingerprint> {
           ..write('photoPath: $photoPath, ')
           ..write('histogram: $histogram, ')
           ..write('ocrText: $ocrText, ')
+          ..write('shape: $shape, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -9719,6 +9771,7 @@ typedef $$PhotoFingerprintsTableCreateCompanionBuilder =
       Value<String?> photoPath,
       required String histogram,
       Value<String> ocrText,
+      Value<String> shape,
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
@@ -9729,6 +9782,7 @@ typedef $$PhotoFingerprintsTableUpdateCompanionBuilder =
       Value<String?> photoPath,
       Value<String> histogram,
       Value<String> ocrText,
+      Value<String> shape,
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
@@ -9793,6 +9847,11 @@ class $$PhotoFingerprintsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get shape => $composableBuilder(
+    column: $table.shape,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -9851,6 +9910,11 @@ class $$PhotoFingerprintsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get shape => $composableBuilder(
+    column: $table.shape,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -9900,6 +9964,9 @@ class $$PhotoFingerprintsTableAnnotationComposer
 
   GeneratedColumn<String> get ocrText =>
       $composableBuilder(column: $table.ocrText, builder: (column) => column);
+
+  GeneratedColumn<String> get shape =>
+      $composableBuilder(column: $table.shape, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -9966,6 +10033,7 @@ class $$PhotoFingerprintsTableTableManager
                 Value<String?> photoPath = const Value.absent(),
                 Value<String> histogram = const Value.absent(),
                 Value<String> ocrText = const Value.absent(),
+                Value<String> shape = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PhotoFingerprintsCompanion(
@@ -9974,6 +10042,7 @@ class $$PhotoFingerprintsTableTableManager
                 photoPath: photoPath,
                 histogram: histogram,
                 ocrText: ocrText,
+                shape: shape,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -9984,6 +10053,7 @@ class $$PhotoFingerprintsTableTableManager
                 Value<String?> photoPath = const Value.absent(),
                 required String histogram,
                 Value<String> ocrText = const Value.absent(),
+                Value<String> shape = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PhotoFingerprintsCompanion.insert(
@@ -9992,6 +10062,7 @@ class $$PhotoFingerprintsTableTableManager
                 photoPath: photoPath,
                 histogram: histogram,
                 ocrText: ocrText,
+                shape: shape,
                 createdAt: createdAt,
                 rowid: rowid,
               ),

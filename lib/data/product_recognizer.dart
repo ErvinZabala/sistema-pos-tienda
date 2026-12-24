@@ -9,12 +9,16 @@ import '../core/text_utils.dart';
 import 'background_remover.dart';
 import 'db/database.dart';
 import 'photo_storage.dart';
+import 'shape_embedder.dart';
 
-/// Huella de una foto: colores del producto + texto leído en el envase.
+/// Huella de una foto: texto leído en el envase, forma y colores.
 class Fingerprint {
-  Fingerprint(this.histogram, this.ocrText);
+  Fingerprint(this.histogram, this.ocrText, [this.shape = '']);
   final List<double> histogram;
   final String ocrText;
+
+  /// Ver [ShapeEmbedder].
+  final String shape;
 
   String get histogramText =>
       histogram.map((v) => v.toStringAsFixed(4)).join(',');
@@ -34,18 +38,18 @@ class Candidate {
   /// Qué tan parecido es (0–1).
   final double score;
 
-  /// Se leyó algo del producto en el envase. Si es false, solo coincide el
-  /// color, y eso no alcanza para afirmar que es ese.
+  /// Se leyó algo del producto en el envase. Si es false, solo se parece en
+  /// la forma o el color, y eso no alcanza para afirmar que es ese.
   final bool sure;
 }
 
 /// Reconoce productos por foto **dentro del celular**, gratis y sin internet:
 /// 1. Lee el texto del envase (ML Kit Text Recognition).
-/// 2. Quita el fondo y compara los colores del producto con las fotos
-///    guardadas (histograma de color).
+/// 2. Quita el fondo y compara la forma ([ShapeEmbedder]) y los colores con
+///    los de las fotos guardadas.
 /// Manda lo que se lee: sin ninguna palabra en común no es ese producto,
-/// aunque el color se parezca. El color solo vale por sí mismo cuando en la
-/// foto no se pudo leer nada, y tiene que ser casi igual.
+/// salvo que la forma sea muy parecida, y entonces avisa que no es seguro.
+/// El color solo desempata, o reemplaza a la forma si no se pudo calcular.
 /// Nunca decide solo: siempre muestra opciones para que la persona elija.
 class ProductRecognizer {
   ProductRecognizer._();
@@ -58,11 +62,15 @@ class ProductRecognizer {
 
   /// Calcula la huella de una foto (ruta absoluta).
   static Future<Fingerprint> fingerprintOf(String absolutePath) async {
-    final results = await Future.wait([
-      _readText(absolutePath),
-      _histogramOf(absolutePath),
-    ]);
-    return Fingerprint(results[1] as List<double>, results[0] as String);
+    final text = _readText(absolutePath);
+    final image =
+        await BackgroundRemover.cutoutPng(absolutePath) ??
+        await File(absolutePath).readAsBytes();
+    return Fingerprint(
+      await _histogramOf(image),
+      await text,
+      await ShapeEmbedder.of(image),
+    );
   }
 
   static Future<String> _readText(String path) async {
@@ -75,9 +83,7 @@ class ProductRecognizer {
   }
 
   /// Histograma de color del producto, sin el fondo.
-  static Future<List<double>> _histogramOf(String path) async {
-    final cutout = await BackgroundRemover.cutoutPng(path);
-    final bytes = cutout ?? await File(path).readAsBytes();
+  static Future<List<double>> _histogramOf(Uint8List bytes) async {
     final codec = await ui.instantiateImageCodec(bytes, targetWidth: 64);
     final frame = await codec.getNextFrame();
     codec.dispose();
@@ -145,6 +151,7 @@ class ProductRecognizer {
           photoPath: p.photoPath,
           histogram: fp.histogramText,
           ocrText: fp.ocrText,
+          shape: fp.shape,
         );
       } catch (_) {
         // Una foto dañada no debe frenar al resto.
@@ -159,6 +166,7 @@ class ProductRecognizer {
         productId: productId,
         histogram: fp.histogramText,
         ocrText: fp.ocrText,
+        shape: fp.shape,
       );
 
   // ───────────────────────── Comparar ─────────────────────────
@@ -184,6 +192,8 @@ class ProductRecognizer {
     final names = <String, Set<String>>{};
     final labels = <String, Set<String>>{};
     final colors = <String, double>{};
+    final shapes = <String, double>{}; // solo si se pudo comparar
+    final queryShape = ShapeEmbedder.decode(query.shape);
     for (final MapEntry(:key, value: items) in families.entries) {
       final p = items.first.product;
       names[key] = _tokens('${p.name} ${p.brand ?? ''}');
@@ -210,6 +220,28 @@ class ProductRecognizer {
           ),
         ),
       );
+      if (queryShape != null) {
+        for (final f in prints) {
+          final shape = ShapeEmbedder.decode(f.shape);
+          if (shape == null) continue;
+          shapes[key] = math.max(
+            shapes[key] ?? 0,
+            ShapeEmbedder.similarity(queryShape, shape),
+          );
+        }
+      }
+    }
+
+    /// Parecido a simple vista, para cuando no se leyó nada del producto.
+    /// Null: no se parece lo suficiente.
+    double? look(String k, {required bool readOther}) {
+      final shape = shapes[k];
+      if (shape == null) {
+        return !readOther && colors[k]! >= minColorOnly ? colors[k] : null;
+      }
+      return shape >= (readOther ? minShapeReadOther : minShape)
+          ? 0.9 * shape + 0.1 * colors[k]!
+          : null;
     }
 
     // Cada palabra leída suma según lo rara que sea: "contenido" o "neto"
@@ -249,23 +281,36 @@ class ProductRecognizer {
 
     final scored = <Candidate>[
       for (final MapEntry(:key, value: items) in families.entries)
-        if (sure(key) || (read.isEmpty && colors[key]! >= minColorOnly))
+        if (sure(key)
+                // Con texto, la forma y el color solo desempatan: el mismo
+                // producto viene en sabores de distinto color.
+                ? 0.8 * math.min(1.0, text[key]!) +
+                      0.1 * colors[key]! +
+                      0.1 * (shapes[key] ?? colors[key]!)
+                : look(key, readOther: read.isNotEmpty)
+            case final score?)
           Candidate(
             items..sort(
               (a, b) => a.product.priceCents.compareTo(b.product.priceCents),
             ),
-            // Con texto, el color solo desempata: el mismo producto viene en
-            // sabores de distinto color.
-            sure(key)
-                ? 0.8 * math.min(1.0, text[key]!) + 0.2 * colors[key]!
-                : colors[key]!,
+            score,
             sure: sure(key),
           ),
     ]..sort((a, b) => b.score.compareTo(a.score));
-    return scored.take(limit).toList();
+    // Si se leyó el nombre de alguno, los que solo se parecen sobran.
+    final named = scored.where((c) => c.sure).toList();
+    return (named.isEmpty ? scored : named).take(limit).toList();
   }
 
-  /// Parecido de color mínimo para sugerir algo sin haber leído nada.
+  /// Parecido de forma mínimo para sugerir algo sin haber leído su nombre.
+  /// Medido con 36 fotos en fondo blanco: el mismo producto da de 0,47 a 0,90
+  /// y dos distintos, 0,57 o menos en el 99 % de los casos (máximo 0,63).
+  static const minShape = 0.60;
+
+  /// Si en el envase se leyó otra cosa, hace falta bastante más.
+  static const minShapeReadOther = 0.75;
+
+  /// Parecido de color mínimo, solo si no se pudo comparar la forma.
   static const minColorOnly = 0.65;
 
   /// Palabras que aparecen en cualquier envase y no identifican a ninguno.

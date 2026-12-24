@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,7 @@ import 'package:sistema_pos_tienda/app.dart';
 import 'package:sistema_pos_tienda/data/db/database.dart';
 import 'package:sistema_pos_tienda/data/product_recognizer.dart';
 import 'package:sistema_pos_tienda/data/providers.dart';
+import 'package:sistema_pos_tienda/data/shape_embedder.dart';
 import 'package:sistema_pos_tienda/ui/identify_screen.dart';
 
 /// Consultar precios: tamaños juntos, reconocer por foto y registro rápido.
@@ -150,6 +152,74 @@ void main() {
       expect(await names(red, ''), isEmpty);
       expect(await names(red, 'virutex escoba suave'), isEmpty);
       expect(await names(red, 'power'), ['Power']);
+    });
+
+    test('sin letras reconoce por la forma', () async {
+      // Vectores con un parecido conocido entre sí.
+      String shape(double like) => ShapeEmbedder.encode([
+        like,
+        math.sqrt(1 - like * like),
+        for (var i = 0; i < 1022; i++) 0,
+      ]);
+      Future<List<Candidate>> see(double like, String text, {int bin = red}) =>
+          ProductRecognizer.rank(
+            db,
+            Fingerprint(color(bin), text, shape(like)),
+          );
+      final broom = await db.saveProduct(
+        ProductDraft(
+          sectionId: section,
+          name: 'Escoba',
+          priceCents: 2500,
+          photoPaths: const ['escoba.jpg'],
+        ),
+      );
+      await db.addFingerprint(
+        productId: broom,
+        photoPath: 'escoba.jpg',
+        histogram: Fingerprint(color(red), '').histogramText,
+        ocrText: '',
+        shape: shape(1),
+      );
+
+      final r = await see(0.7, '');
+      expect(r.single.items.first.product.name, 'Escoba');
+      expect(r.single.sure, isFalse);
+      // Otra forma: no, aunque el color sea idéntico.
+      expect(await see(0.5, ''), isEmpty);
+      // Dice otra marca: tiene que ser casi igual.
+      expect(await see(0.7, 'virutex'), isEmpty);
+      expect(await see(0.85, 'virutex'), hasLength(1));
+
+      // Si se lee el nombre de otro, ese manda.
+      await add('Power', '1 L', 800);
+      final named = await see(0.95, 'power');
+      expect(named.single.items.first.product.name, 'Power');
+      expect(named.single.sure, isTrue);
+    });
+
+    test('las fotos de antes se vuelven a analizar para tener forma', () async {
+      final id = await db.saveProduct(
+        ProductDraft(
+          sectionId: section,
+          name: 'Balde',
+          priceCents: 3000,
+          photoPaths: const ['balde.jpg'],
+        ),
+      );
+      Future<void> save(String shape) => db.addFingerprint(
+        productId: id,
+        photoPath: 'balde.jpg',
+        histogram: Fingerprint(color(red), '').histogramText,
+        ocrText: '',
+        shape: shape,
+      );
+      await save('');
+      expect(await db.photosWithoutFingerprint(), hasLength(1));
+      // En un celular que no puede, no se repite para siempre.
+      await save(ShapeEmbedder.unavailable);
+      expect(await db.photosWithoutFingerprint(), isEmpty);
+      expect(await db.activeFingerprints(), hasLength(1));
     });
 
     test('solo con precio no está agotado ni avisa', () async {

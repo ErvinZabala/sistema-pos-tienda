@@ -11,6 +11,7 @@ buscándolo por nombre, **sin internet**. También lleva inventario y ventas.
 - Cada tienda la personaliza: nombre propio, secciones, íconos y colores
 - Secciones y productos con fotos, presentaciones (unidad, maple…), precio por mayor y venta por kg
 - Consulta de precios por foto o por nombre: muestra todos los tamaños del producto juntos
+- La foto se reconoce dentro del celular, sin internet: letras del envase, forma y color (modelo [MobileNetV3](https://ai.google.dev/edge/mediapipe/solutions/vision/image_embedder) de Google, Apache 2.0)
 - Registro rápido: foto, nombre, tamaño y precio (las cantidades son opcionales)
 - Códigos de barras: apagados (`kUseBarcodes` en `lib/core/features.dart`)
 - Inventario por lotes con vencimientos y alertas

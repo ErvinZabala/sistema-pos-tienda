@@ -100,6 +100,9 @@ class PhotoFingerprints extends Table {
   TextColumn get photoPath => text().nullable()();
   TextColumn get histogram => text()();
   TextColumn get ocrText => text().withDefault(const Constant(''))();
+
+  /// Aspecto de la foto (ver ShapeEmbedder). Vacío: falta calcularlo.
+  TextColumn get shape => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   @override

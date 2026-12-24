@@ -18,15 +18,23 @@ import kotlin.concurrent.thread
  */
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
+    private var shape: ShapeModel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        shape = ShapeModel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mi_tienda/archivo")
             .also {
                 it.setMethodCallHandler { call, result ->
                     if (call.method == "take") take(result) else result.notImplemented()
                 }
             }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        shape?.close()
+        shape = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onNewIntent(intent: Intent) {

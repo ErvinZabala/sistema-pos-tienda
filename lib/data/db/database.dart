@@ -163,7 +163,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'sistema_pos'));
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -278,6 +278,9 @@ class AppDatabase extends _$AppDatabase {
         );
       }
       if (from < 8) await m.createTable(storeSettings);
+      if (from < 9) {
+        await m.addColumn(photoFingerprints, photoFingerprints.shape);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -858,7 +861,7 @@ class AppDatabase extends _$AppDatabase {
 
   // ───────────────────── Huellas para reconocer por foto ─────────────────────
 
-  /// Fotos de productos activos que todavía no tienen huella calculada.
+  /// Fotos de productos activos a las que les falta la huella completa.
   Future<List<({String productId, String photoPath})>>
   photosWithoutFingerprint() async {
     final rows = await customSelect(
@@ -867,7 +870,7 @@ class AppDatabase extends _$AppDatabase {
       'JOIN products p ON p.id = ph.product_id '
       'WHERE ph.deleted_at IS NULL AND p.deleted_at IS NULL '
       'AND NOT EXISTS (SELECT 1 FROM photo_fingerprints f '
-      '                WHERE f.photo_path = ph.local_path)',
+      "                WHERE f.photo_path = ph.local_path AND f.shape <> '')",
       readsFrom: {productPhotos, products, photoFingerprints},
     ).get();
     return [
@@ -881,15 +884,27 @@ class AppDatabase extends _$AppDatabase {
     String? photoPath,
     required String histogram,
     required String ocrText,
-  }) => into(photoFingerprints).insert(
-    PhotoFingerprintsCompanion.insert(
-      id: newId(),
-      productId: productId,
-      photoPath: Value(photoPath),
-      histogram: histogram,
-      ocrText: Value(ocrText),
-    ),
-  );
+    String shape = '',
+  }) => transaction(() async {
+    // Una sola huella por foto: la nueva reemplaza a la de antes.
+    if (photoPath != null) {
+      await (delete(photoFingerprints)..where(
+            (f) =>
+                f.productId.equals(productId) & f.photoPath.equals(photoPath),
+          ))
+          .go();
+    }
+    await into(photoFingerprints).insert(
+      PhotoFingerprintsCompanion.insert(
+        id: newId(),
+        productId: productId,
+        photoPath: Value(photoPath),
+        histogram: histogram,
+        ocrText: Value(ocrText),
+        shape: Value(shape),
+      ),
+    );
+  });
 
   /// Huellas de productos activos (las de fotos borradas se ignoran,
   /// salvo las "aprendidas", que no tienen foto).

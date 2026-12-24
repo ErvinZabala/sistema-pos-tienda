@@ -84,6 +84,7 @@ void main() {
       photoPath: 'foto1.jpg',
       histogram: '0.5,0.5',
       ocrText: 'coca cola',
+      shape: 'AQID',
     );
     final f = await send({id});
     final items = await b.compareTransfer(f);
@@ -117,9 +118,11 @@ void main() {
       photoPath: null,
       histogram: '1',
       ocrText: 'coca',
+      shape: 'AQID',
     );
     var f = await send({id});
     await receive(f, await b.compareTransfer(f));
+    expect((await b.activeFingerprints()).single.shape, 'AQID');
     final sec = (await b.productById(id))!.sectionId;
     await coke(id: id, db: b, section: sec, photos: ['mia.jpg']);
     await coke(id: id, price: 1400);
