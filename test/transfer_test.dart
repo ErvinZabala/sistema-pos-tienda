@@ -177,6 +177,33 @@ void main() {
     expect((await b.productById(id))!.deletedAt, isNull);
   });
 
+  test('dice qué cambia además del precio', () async {
+    final id = await coke();
+    var f = await send({id});
+    await receive(f, await b.compareTransfer(f));
+    final other = (await a.allSections()).firstWhere(
+      (s) => s.name == 'Lácteos',
+    );
+    await a.saveProduct(
+      ProductDraft(
+        id: id,
+        sectionId: other.id,
+        name: 'Coca-Cola Zero',
+        presentation: '2 L',
+        priceCents: 1300,
+        packages: const [
+          PackageDraft(name: 'Paquete', units: 6, priceCents: 7600),
+        ],
+        tiers: const [(minQty: 3, unitPriceCents: 1250)],
+      ),
+    );
+    f = await send({id});
+    final item = (await b.compareTransfer(f)).single;
+    expect(item.kind, IncomingKind.other);
+    expect(item.changes, ['nombre', 'sección', 'caja o paquete']);
+    expect(item.sectionName, 'Lácteos');
+  });
+
   test('crea la sección que falta', () async {
     await a.saveSection(name: 'Helados', icon: 'icecream', color: 0xFF112233);
     final sec = (await a.allSections()).firstWhere((s) => s.name == 'Helados');
@@ -184,7 +211,9 @@ void main() {
       ProductDraft(sectionId: sec.id, name: 'Paleta', priceCents: 300),
     );
     final f = await send({id});
-    await receive(f, await b.compareTransfer(f));
+    final item = (await b.compareTransfer(f)).single;
+    expect((item.sectionName, item.newSection), ('Helados', true));
+    await receive(f, [item]);
     final d = (await b.watchProductDetail(id).first)!;
     expect(d.section.name, 'Helados');
     expect(d.section.icon, 'icecream');
@@ -373,7 +402,20 @@ void main() {
     await show(b, ReceiveScreen(path: zip));
     expect(find.text('Nuevos (1)'), findsOneWidget);
     expect(find.text('Con otro precio (1)'), findsOneWidget);
-    expect(find.text('Ahora: Bs 13,00'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await settle();
+    expect(
+      find.text('Cambia de Bs\u00A013,00 a Bs\u00A014,50'),
+      findsOneWidget,
+    );
+    expect(find.text('Bebidas'), findsWidgets);
+    // Sin marcar, dice con qué precio se queda.
+    await tester.tap(find.text('Coca-Cola 2 L'));
+    await settle();
+    expect(find.text('Se queda en Bs\u00A013,00'), findsOneWidget);
+    expect(find.text('Guardar 1 de 2'), findsOneWidget);
+    await tester.tap(find.text('Coca-Cola 2 L'));
+    await settle();
     await tester.tap(find.text('Guardar 2 de 2'));
     await settle();
     expect(find.text('INICIO'), findsOneWidget);

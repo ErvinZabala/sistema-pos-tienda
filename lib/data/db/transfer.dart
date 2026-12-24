@@ -31,7 +31,19 @@ class IncomingItem {
     this.kind, {
     this.local,
     this.localIsNewer = false,
+    this.sectionName = '',
+    this.newSection = false,
+    this.changes = const [],
   });
+
+  /// Sección en la que quedará.
+  final String sectionName;
+
+  /// Esa sección no existe en este celular: se creará.
+  final bool newSection;
+
+  /// Qué cambia además del precio ("nombre", "foto"…).
+  final List<String> changes;
   final TransferProduct incoming;
   final IncomingKind kind;
 
@@ -168,6 +180,11 @@ extension TransferOps on AppDatabase {
     }
     final dates = await productChangeDates();
     final sectionMap = await _matchSections(file.sections);
+    // El nombre que tiene aquí; si no existe, el que trae el archivo.
+    final here = {for (final s in await allSections()) s.id: s.name};
+    final names = {
+      for (final s in file.sections) s.id: here[sectionMap[s.id]] ?? s.name,
+    };
     // Los que coinciden por id se reservan primero, para que otro producto
     // del archivo con el mismo nombre no caiga sobre ellos.
     final used = {
@@ -184,16 +201,32 @@ extension TransferOps on AppDatabase {
         if (same != null && used.add(same.id)) local = same;
       }
       if (local == null) {
-        out.add(IncomingItem(x, IncomingKind.added));
+        out.add(
+          IncomingItem(
+            x,
+            IncomingKind.added,
+            sectionName: names[x.sectionId]!,
+            newSection: !sectionMap.containsKey(x.sectionId),
+          ),
+        );
         continue;
       }
       if (local.deletedAt != null) {
-        out.add(IncomingItem(x, IncomingKind.trashed, local: local));
+        out.add(
+          IncomingItem(
+            x,
+            IncomingKind.trashed,
+            local: local,
+            sectionName: names[x.sectionId]!,
+            newSection: !sectionMap.containsKey(x.sectionId),
+          ),
+        );
         continue;
       }
+      final changes = await _changes(x, local, sectionMap[x.sectionId]);
       final kind = x.priceCents != local.priceCents
           ? IncomingKind.price
-          : await _isSame(x, local, sectionMap[x.sectionId])
+          : changes.isEmpty
           ? IncomingKind.same
           : IncomingKind.other;
       final changed = dates[local.id] ?? local.createdAt;
@@ -202,6 +235,9 @@ extension TransferOps on AppDatabase {
           x,
           kind,
           local: local,
+          sectionName: names[x.sectionId]!,
+          newSection: !sectionMap.containsKey(x.sectionId),
+          changes: changes,
           localIsNewer:
               kind != IncomingKind.same && changed.isAfter(x.changedAt),
         ),
@@ -360,30 +396,32 @@ extension TransferOps on AppDatabase {
     return map;
   }
 
-  Future<bool> _isSame(TransferProduct x, Product p, String? sectionId) async {
-    if (x.name != p.name ||
-        (x.brand ?? '') != (p.brand ?? '') ||
-        (x.presentation ?? '') != (p.presentation ?? '') ||
-        (x.location ?? '') != (p.location ?? '') ||
-        x.saleUnit != p.saleUnit ||
-        x.minStock != p.minStock ||
-        sectionId != p.sectionId) {
-      return false;
-    }
+  /// Qué tiene distinto el producto del archivo, sin contar el precio.
+  Future<List<String>> _changes(
+    TransferProduct x,
+    Product p,
+    String? sectionId,
+  ) async {
     final d = (await watchProductDetail(p.id).first)!;
-    final photos = [for (final f in d.photos) f.localPath];
-    if (x.photos.isNotEmpty && x.photos.join('|') != photos.join('|')) {
-      return false;
-    }
-    String pack(String name, double units, int cents) => '$name|$units|$cents';
-    final a = [for (final k in x.packages) pack(k.name, k.units, k.priceCents)];
-    final b = [for (final k in d.packages) pack(k.name, k.units, k.priceCents)];
-    final c = [for (final t in x.tiers) pack('', t.minQty, t.unitPriceCents)];
-    final e = [for (final t in d.tiers) pack('', t.minQty, t.unitPriceCents)];
-    for (final l in [a, b, c, e]) {
-      l.sort();
-    }
-    return a.join('\n') == b.join('\n') && c.join('\n') == e.join('\n');
+    final photos = [for (final f in d.photos) f.localPath].join('|');
+    String pack(Iterable<(String, double, int)> l) =>
+        (l.map((e) => '$e').toList()..sort()).join();
+    return [
+      if (x.name != p.name) 'nombre',
+      if ((x.brand ?? '') != (p.brand ?? '')) 'marca',
+      if ((x.presentation ?? '') != (p.presentation ?? '')) 'tamaño',
+      if (sectionId != p.sectionId) 'sección',
+      if (x.saleUnit != p.saleUnit) 'venta por unidad o kilo',
+      if (x.photos.isNotEmpty && x.photos.join('|') != photos) 'foto',
+      if (pack(x.packages.map((k) => (k.name, k.units, k.priceCents))) !=
+          pack(d.packages.map((k) => (k.name, k.units, k.priceCents))))
+        'caja o paquete',
+      if (pack(x.tiers.map((t) => ('', t.minQty, t.unitPriceCents))) !=
+          pack(d.tiers.map((t) => ('', t.minQty, t.unitPriceCents))))
+        'precio por mayor',
+      if ((x.location ?? '') != (p.location ?? '')) 'ubicación',
+      if (x.minStock != p.minStock) 'aviso de stock',
+    ];
   }
 
   /// "Coca-Cola 2 L" y "coca-cola 2L" son el mismo producto.

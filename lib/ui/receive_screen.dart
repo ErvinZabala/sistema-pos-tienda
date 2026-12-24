@@ -172,21 +172,31 @@ class _ReceiveScreenState extends ConsumerState<ReceiveScreen> {
           else
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Wrap(
-                spacing: 8,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ActionChip(
-                    label: const Text('Marcar todo'),
-                    onPressed: () =>
-                        _mark(_items.where((i) => i.kind != IncomingKind.same)),
+                  const Text(
+                    'Marcado: se guarda. Sin marcar: se queda como está.',
                   ),
-                  ActionChip(
-                    label: const Text('Solo los nuevos'),
-                    onPressed: () => _mark(of(IncomingKind.added)),
-                  ),
-                  ActionChip(
-                    label: const Text('Desmarcar todo'),
-                    onPressed: () => _mark(const []),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ActionChip(
+                        label: const Text('Marcar todo'),
+                        onPressed: () => _mark(
+                          _items.where((i) => i.kind != IncomingKind.same),
+                        ),
+                      ),
+                      ActionChip(
+                        label: const Text('Solo los nuevos'),
+                        onPressed: () => _mark(of(IncomingKind.added)),
+                      ),
+                      ActionChip(
+                        label: const Text('Dejar todo como está'),
+                        onPressed: () => _mark(const []),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -249,6 +259,25 @@ class _IncomingTile extends StatelessWidget {
   final bool selected;
   final ValueChanged<bool> onChanged;
 
+  /// Qué pasará con este producto según esté marcado o no.
+  String get _outcome {
+    // Espacio que no se corta: "Bs" y el monto van siempre juntos.
+    String bs(int cents) => formatBs(cents).replaceAll(' ', '\u00A0');
+    final now = item.local == null ? '' : bs(item.local!.priceCents);
+    final rest = item.changes.join(', ');
+    return switch (item.kind) {
+      IncomingKind.added => selected ? 'Se agregará' : 'No se agregará',
+      IncomingKind.trashed =>
+        selected ? 'Se recuperará de la papelera' : 'Seguirá en la papelera',
+      IncomingKind.price =>
+        selected
+            ? 'Cambia de $now a ${bs(item.incoming.priceCents)}'
+                  '${rest.isEmpty ? '' : '\nTambién cambia: $rest'}'
+            : 'Se queda en $now',
+      _ => selected ? 'Cambia: $rest' : 'Se queda como está',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -272,14 +301,22 @@ class _IncomingTile extends StatelessWidget {
                       style: theme.textTheme.titleMedium?.copyWith(height: 1.2),
                     ),
                     if (x.brand != null) Text(x.brand!, style: muted),
-                    if (item.kind == IncomingKind.price)
-                      Text(
-                        'Ahora: ${formatBs(item.local!.priceCents)}',
-                        style: muted,
+                    Text(
+                      item.newSection
+                          ? '${item.sectionName} (sección nueva)'
+                          : item.sectionName,
+                      style: muted,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _outcome,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: selected
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurfaceVariant,
                       ),
-                    if (item.kind == IncomingKind.other &&
-                        item.local!.fullName != x.fullName)
-                      Text('Ahora: ${item.local!.fullName}', style: muted),
+                    ),
                     if (item.localIsNewer)
                       Text(
                         'El de este celular es más reciente',
