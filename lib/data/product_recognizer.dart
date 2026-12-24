@@ -26,20 +26,26 @@ class Fingerprint {
 /// Un posible producto con TODOS sus tamaños: en la foto, una botella de 2 L
 /// y una de 2,5 L se ven iguales, así que el tamaño lo mira la persona.
 class Candidate {
-  Candidate(this.items, this.score);
+  Candidate(this.items, this.score, {required this.sure});
 
   /// Del más barato al más caro.
   final List<ProductListItem> items;
 
   /// Qué tan parecido es (0–1).
   final double score;
+
+  /// Se leyó algo del producto en el envase. Si es false, solo coincide el
+  /// color, y eso no alcanza para afirmar que es ese.
+  final bool sure;
 }
 
 /// Reconoce productos por foto **dentro del celular**, gratis y sin internet:
 /// 1. Lee el texto del envase (ML Kit Text Recognition).
 /// 2. Quita el fondo y compara los colores del producto con las fotos
 ///    guardadas (histograma de color).
-/// Junta ambos puntajes y devuelve los productos más parecidos.
+/// Manda lo que se lee: sin ninguna palabra en común no es ese producto,
+/// aunque el color se parezca. El color solo vale por sí mismo cuando en la
+/// foto no se pudo leer nada, y tiene que ser casi igual.
 /// Nunca decide solo: siempre muestra opciones para que la persona elija.
 class ProductRecognizer {
   ProductRecognizer._();
@@ -181,7 +187,18 @@ class ProductRecognizer {
     for (final MapEntry(:key, value: items) in families.entries) {
       final p = items.first.product;
       names[key] = _tokens('${p.name} ${p.brand ?? ''}');
-      final prints = [for (final it in items) ...?byProduct[it.product.id]];
+      final all = [for (final it in items) ...?byProduct[it.product.id]];
+      final hasOwnPhoto = all.any((f) => f.photoPath != null);
+      // Las aprendidas al consultar pudieron venir de una elección
+      // equivocada: solo valen si en ellas se lee el nombre.
+      final prints = [
+        for (final f in all)
+          if (!hasOwnPhoto ||
+              f.photoPath != null ||
+              _tokens(f.ocrText)
+                  .any((w) => names[key]!.any((n) => _similar(w, n))))
+            f,
+      ];
       labels[key] = {for (final f in prints) ..._tokens(f.ocrText)};
       colors[key] = prints.fold(
         0,
@@ -201,7 +218,9 @@ class ProductRecognizer {
     // mucho texto de relleno no debe ganarle a un nombre leído.
     final byName = {for (final k in families.keys) k: 0.0};
     final byLabel = {for (final k in families.keys) k: 0.0};
-    for (final word in _tokens(query.ocrText)) {
+    final labelHits = {for (final k in families.keys) k: 0};
+    final read = _tokens(query.ocrText);
+    for (final word in read) {
       final inName = <String>[], inLabel = <String>[];
       for (final k in families.keys) {
         if (names[k]!.any((n) => _similar(word, n))) {
@@ -217,37 +236,53 @@ class ProductRecognizer {
       }
       for (final k in inLabel) {
         byLabel[k] = byLabel[k]! + 0.4 * weight;
+        labelHits[k] = labelHits[k]! + 1;
       }
     }
     final text = {
       for (final k in families.keys)
         k: byName[k]! + math.min(0.35, byLabel[k]!),
     };
-    final anyText = text.values.any((t) => t > 0);
+    // Prueba de que es ese producto: se lee parte de su nombre, o al menos
+    // dos palabras de su etiqueta (una suelta, como "sabor", no dice nada).
+    bool sure(String k) => byName[k]! > 0 || labelHits[k]! >= 2;
 
-    // El color solo desempata: el mismo producto viene en sabores de
-    // distinto color. Manda cuando no se pudo leer nada.
     final scored = <Candidate>[
       for (final MapEntry(:key, value: items) in families.entries)
-        if (anyText
-                ? 0.8 * math.min(1.0, text[key]!) + 0.2 * colors[key]!
-                : colors[key]!
-            case final score when score >= 0.15)
+        if (sure(key) || (read.isEmpty && colors[key]! >= minColorOnly))
           Candidate(
             items..sort(
               (a, b) => a.product.priceCents.compareTo(b.product.priceCents),
             ),
-            score,
+            // Con texto, el color solo desempata: el mismo producto viene en
+            // sabores de distinto color.
+            sure(key)
+                ? 0.8 * math.min(1.0, text[key]!) + 0.2 * colors[key]!
+                : colors[key]!,
+            sure: sure(key),
           ),
     ]..sort((a, b) => b.score.compareTo(a.score));
     return scored.take(limit).toList();
   }
 
-  static Set<String> _tokens(String text) =>
-      normalize(text)
-          .split(RegExp(r'[^a-z0-9]+'))
-          .where((w) => w.length >= 3)
-          .toSet();
+  /// Parecido de color mínimo para sugerir algo sin haber leído nada.
+  static const minColorOnly = 0.65;
+
+  /// Palabras que aparecen en cualquier envase y no identifican a ninguno.
+  static const _filler = {
+    'para', 'con', 'sin', 'por', 'del', 'los', 'las', 'una', 'que', 'the', //
+    'sabor', 'contenido', 'neto', 'producto', 'bolivia', 'industria',
+  };
+
+  /// "500", "360ml": un tamaño tampoco dice qué producto es.
+  static final _measure = RegExp(r'^\d+(ml|cc|lt|l|g|gr|grs|kg|un)?$');
+
+  static Set<String> _tokens(String text) => normalize(text)
+      .split(RegExp(r'[^a-z0-9]+'))
+      .where(
+        (w) => w.length >= 3 && !_filler.contains(w) && !_measure.hasMatch(w),
+      )
+      .toSet();
 
   /// Misma palabra, una empieza con la otra ("power" / "powerade"), o una
   /// sola letra mal leída ("p0wer").

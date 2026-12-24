@@ -114,9 +114,9 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
     }
   }
 
-  Future<void> _choose(Product p) async {
+  Future<void> _choose(Product p, {required bool learn}) async {
     final q = _query;
-    if (q != null) {
+    if (learn && q != null) {
       // La app "aprende": esta foto ahora también reconoce a este producto.
       _query = null; // una sola vez por foto
       await ProductRecognizer.learn(ref.read(dbProvider), p.id, q);
@@ -216,8 +216,10 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             _candidates.isEmpty
-                ? 'No encontré un producto parecido'
-                : 'Mire el tamaño en el envase',
+                ? 'No encontré este producto'
+                : _candidates.first.sure
+                ? 'Mire el tamaño en el envase'
+                : 'No estoy seguro',
             style: theme.textTheme.titleLarge,
           ),
         ),
@@ -225,12 +227,27 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
           const Padding(
             padding: EdgeInsets.all(16),
             child: Text(
-              'Pruebe con otra foto (de frente, con la etiqueta visible y buena luz) '
-              'o búsquelo por su nombre.',
+              'Puede que no esté registrado. Si cree que sí, saque otra foto de '
+              'frente, con el nombre visible y buena luz, o búsquelo por su '
+              'nombre.',
+            ),
+          )
+        else if (!_candidates.first.sure)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              'No pude leer el nombre en el envase. Esto solo se parece en el '
+              'color: revise que sea el mismo.',
             ),
           ),
         for (var i = 0; i < _candidates.length; i++)
-          FamilyCard(items: _candidates[i].items, best: i == 0, onTap: _choose),
+          FamilyCard(
+            items: _candidates[i].items,
+            best: i == 0 && _candidates[i].sure,
+            // Solo se aprende de lo que se reconoció por su nombre: tocar una
+            // sugerencia por color puede ser pura curiosidad.
+            onTap: (p) => _choose(p, learn: _candidates[i].sure),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: TextButton.icon(

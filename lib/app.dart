@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/theme.dart';
+import 'data/opened_file.dart';
 import 'ui/alerts_screen.dart';
 import 'ui/audit_screen.dart';
 import 'ui/charge_screen.dart';
@@ -21,6 +22,7 @@ import 'ui/stock_adjust_screen.dart';
 import 'ui/stock_in_screen.dart';
 import 'ui/suppliers_screen.dart';
 import 'ui/trash_screen.dart';
+import 'ui/widgets/product_widgets.dart';
 
 final router = GoRouter(
   routes: [
@@ -56,7 +58,10 @@ final router = GoRouter(
     GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersScreen()),
     GoRoute(path: '/customize', builder: (_, _) => const CustomizeScreen()),
     GoRoute(path: '/send', builder: (_, _) => const SendScreen()),
-    GoRoute(path: '/receive', builder: (_, _) => const ReceiveScreen()),
+    GoRoute(
+      path: '/receive',
+      builder: (_, s) => ReceiveScreen(path: s.extra as String?),
+    ),
     GoRoute(path: '/trash', builder: (_, _) => const TrashScreen()),
     GoRoute(
       path: '/section/:id',
@@ -100,8 +105,33 @@ final router = GoRouter(
   ],
 );
 
-class App extends StatelessWidget {
+class App extends StatefulWidget {
   const App({super.key});
+
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  @override
+  void initState() {
+    super.initState();
+    // Encima de lo que esté abierto, para no perder un formulario a medias.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => OpenedFile.listen(
+        onFile: (path) => router.push('/receive', extra: path),
+        onError: () {
+          final c = router.routerDelegate.navigatorKey.currentContext;
+          if (c == null || !c.mounted) return;
+          showSnack(
+            c,
+            'No se pudo abrir el archivo. Descárguelo otra vez.',
+            error: true,
+          );
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

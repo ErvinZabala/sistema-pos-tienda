@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -91,6 +94,62 @@ void main() {
         (await names(blue, 'industria boliviana contenido neto fino')).first,
         'Aceite Fino',
       );
+    });
+
+    test('algo que no está registrado no se parece a nada', () async {
+      final power = await add('Power', '1 L', 800);
+      await photo(power, blue, 'power ade sabor multifrutas hidratacion 500ml');
+      // Mezcla con un 40 % del color del Power, sin letras (una escoba).
+      final broom = List<double>.filled(28, 0)
+        ..[blue] = 0.4
+        ..[red] = 0.6;
+      expect(await ProductRecognizer.rank(db, Fingerprint(broom, '')), isEmpty);
+      // Mismo color, pero en el envase dice otra cosa.
+      expect(await names(blue, 'virutex escoba suave'), isEmpty);
+      // Palabras y medidas que trae cualquier envase.
+      expect(await names(blue, 'escoba sabor contenido neto 500ml'), isEmpty);
+      // Una sola palabra suelta de la etiqueta no alcanza; dos sí.
+      expect(await names(red, 'multifrutas'), isEmpty);
+      expect(await names(red, 'multifrutas hidratacion'), ['Power']);
+    });
+
+    test('solo por color sugiere, pero avisa que no es seguro', () async {
+      final power = await add('Power', '1 L', 800);
+      await photo(power, blue, 'power');
+      final byColor = await ProductRecognizer.rank(
+        db,
+        Fingerprint(color(blue), ''),
+      );
+      expect(byColor.single.sure, isFalse);
+      final byName = await ProductRecognizer.rank(
+        db,
+        Fingerprint(color(red), 'power'),
+      );
+      expect(byName.single.sure, isTrue);
+    });
+
+    test('una elección equivocada anterior no confunde', () async {
+      final power = await add('Power', '1 L', 800);
+      await db.addFingerprint(
+        productId: power,
+        photoPath: 'power.jpg',
+        histogram: Fingerprint(color(blue), '').histogramText,
+        ocrText: 'power ade',
+      );
+      await db
+          .into(db.productPhotos)
+          .insert(
+            ProductPhotosCompanion.insert(
+              id: newId(),
+              productId: power,
+              localPath: 'power.jpg',
+            ),
+          );
+      // Antes tocaron Power con la foto de una escoba roja.
+      await photo(power, red, 'virutex escoba suave');
+      expect(await names(red, ''), isEmpty);
+      expect(await names(red, 'virutex escoba suave'), isEmpty);
+      expect(await names(red, 'power'), ['Power']);
     });
 
     test('solo con precio no está agotado ni avisa', () async {
@@ -219,5 +278,61 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
     await tester.runAsync(db.close);
+  });
+
+  testWidgets('abre el archivo que llega de WhatsApp', (tester) async {
+    db = AppDatabase(NativeDatabase.memory());
+    addTearDown(() => tester.runAsync(db.close));
+    final tmp = Directory.systemTemp.createTempSync('abrir');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    final other = File('${tmp.path}/otro.zip')..writeAsBytesSync([1, 2, 3]);
+    const channel = MethodChannel('mi_tienda/archivo');
+    String? pending = other.path;
+    router.go('/'); // la prueba anterior pudo dejar otra pantalla
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      c,
+    ) async {
+      final path = pending;
+      pending = null;
+      return path;
+    });
+    Future<void> settle() async {
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dbProvider.overrideWithValue(db)],
+        child: const App(),
+      ),
+    );
+    await settle();
+    // Se abrió con un .zip que no es de la app: lo dice y no guarda nada.
+    expect(find.text('Recibir productos'), findsOneWidget);
+    expect(
+      find.textContaining('Ese archivo no es de esta app'),
+      findsOneWidget,
+    );
+    router.pop();
+    await settle();
+    expect(find.text('Sacar foto'), findsOneWidget);
+
+    // Llega otro con la app ya abierta.
+    pending = other.path;
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      channel.name,
+      channel.codec.encodeMethodCall(const MethodCall('arrived')),
+      (_) {},
+    );
+    await settle();
+    expect(find.text('Recibir productos'), findsOneWidget);
+    router.go('/');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
   });
 }
