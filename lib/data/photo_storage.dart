@@ -13,7 +13,7 @@ class PhotoStorage {
   PhotoStorage._(this._dir);
   final Directory _dir;
 
-  static late final PhotoStorage instance;
+  static late PhotoStorage instance;
 
   static Future<void> init() async {
     final docs = await getApplicationDocumentsDirectory();

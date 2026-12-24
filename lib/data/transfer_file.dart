@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
@@ -40,32 +39,41 @@ class TransferFile {
     'products': [for (final x in products) x.toJson()],
   };
 
-  /// Escribe el archivo en [path]. Trabaja aparte para no trabar la pantalla.
-  Future<void> write(String path, {required String photosDir}) {
+  /// Deja que la pantalla se dibuje entre un paso y otro. No se usa un
+  /// Isolate: son pocos datos, y en modo depuración puede quedar en pausa para
+  /// siempre si se desconecta el cable.
+  static Future<void> _breathe() => Future<void>.delayed(Duration.zero);
+
+  /// Escribe el archivo en [path], de a una foto para no trabar la pantalla.
+  Future<void> write(String path, {required String photosDir}) async {
     final json = jsonEncode(toJson());
     final photos = {
       if (withPhotos)
         for (final x in products) ...x.photos,
     };
-    return Isolate.run(() {
-      final zip = ZipFileEncoder()..create(path);
+    final zip = ZipFileEncoder()..create(path);
+    try {
       final bytes = utf8.encode(json);
       zip.addArchiveFile(ArchiveFile('productos.json', bytes.length, bytes));
       for (final name in photos) {
+        await _breathe();
         final f = File(p.join(photosDir, name));
         // Las fotos ya vienen comprimidas: se guardan tal cual.
         if (f.existsSync()) {
           zip.addFileSync(f, 'fotos/$name', ZipFileEncoder.store);
         }
       }
+    } finally {
       zip.closeSync();
-    });
+    }
   }
 
   /// Lee el archivo sin guardar nada. Si no sirve, lanza
   /// [DbValidationException] con un mensaje claro.
-  static Future<TransferFile> read(String path) =>
-      Isolate.run(() => _readSync(path));
+  static Future<TransferFile> read(String path) async {
+    await _breathe();
+    return _readSync(path);
+  }
 
   static TransferFile _readSync(String path) {
     final Map<String, dynamic> json;
@@ -129,12 +137,13 @@ class TransferFile {
     String path, {
     required Set<String> names,
     required String photosDir,
-  }) => Isolate.run(() {
+  }) async {
     final written = <String>[];
     final input = InputFileStream(path);
     try {
       final archive = ZipDecoder().decodeStream(input);
       for (final name in names) {
+        await _breathe();
         final target = File(p.join(photosDir, name));
         if (target.existsSync()) continue;
         final entry = archive.find('fotos/$name');
@@ -148,7 +157,7 @@ class TransferFile {
       input.closeSync();
     }
     return written;
-  });
+  }
 }
 
 class TransferSection {

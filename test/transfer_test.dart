@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -68,6 +70,11 @@ void main() {
 
   Future<void> receive(TransferFile f, List<IncomingItem> items) =>
       b.applyTransfer(f, items, filePath: zip, photosDir: photosB.path);
+
+  test('solo van las secciones de los productos enviados', () async {
+    final f = await send({await coke()});
+    expect([for (final x in f.sections) x.name], ['Bebidas']);
+  });
 
   test('producto nuevo llega completo, con foto y en su sección', () async {
     File('${photosA.path}/foto1.jpg').writeAsBytesSync([1, 2, 3, 4]);
@@ -339,6 +346,68 @@ void main() {
     final f = await send({id});
     await receive(f, await b.compareTransfer(f));
     expect((await b.productById(id))!.barcode, isNull);
+  });
+
+  testWidgets('mientras prepara el envío no se puede tocar nada', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360 * 3, 900 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    PhotoStorage.initAt(photosA);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => tmp.path,
+    );
+    // El menú de compartir queda abierto: nunca responde.
+    final shared = <String>[];
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/share'),
+      (c) {
+        shared.addAll(((c.arguments as Map)['paths'] as List).cast<String>());
+        return Completer<Object?>().future;
+      },
+    );
+    await tester.runAsync(coke);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dbProvider.overrideWithValue(a)],
+        child: MaterialApp(theme: buildTheme(), home: const SendScreen()),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    bool withPhotos() =>
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value;
+
+    await settle();
+    await tester.tap(find.text('Enviar 1 producto'));
+    await tester.pump();
+    // Tocar otra vez, u otra opción, no hace nada.
+    await tester.tap(find.text('Enviar 1 producto'), warnIfMissed: false);
+    await tester.tap(find.text('Con fotos'), warnIfMissed: false);
+    await settle();
+    expect(find.text('Preparando el archivo…'), findsOneWidget);
+    expect(withPhotos(), isTrue);
+    expect(shared, hasLength(1));
+    expect(File(shared.single).existsSync(), isTrue);
+
+    // Se abrió el menú de compartir: la pantalla ya queda libre.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle();
+    expect(find.text('Preparando el archivo…'), findsNothing);
+    await tester.tap(find.text('Con fotos'));
+    await tester.pump();
+    expect(withPhotos(), isFalse);
   });
 
   testWidgets('pantallas de enviar y recibir, letra grande', (tester) async {

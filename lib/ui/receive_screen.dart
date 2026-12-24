@@ -65,6 +65,7 @@ class _ReceiveScreenState extends ConsumerState<ReceiveScreen> {
   }
 
   Future<void> _save() async {
+    if (_busy) return;
     setState(() => _busy = true);
     final db = ref.read(dbProvider);
     try {
@@ -147,102 +148,107 @@ class _ReceiveScreenState extends ConsumerState<ReceiveScreen> {
       ('Con otros cambios', of(IncomingKind.other)),
       ('Están en su papelera', of(IncomingKind.trashed)),
     ];
-    return Scaffold(
-      appBar: AppBar(title: const Text('Recibir productos')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Text(
-              'Enviado por ${file.author} el '
-              '${DateFormat("d 'de' MMMM, HH:mm", 'es').format(file.createdAt)}'
-              '${same == 0 ? '' : '\n$same ${same == 1 ? 'producto ya está igual' : 'productos ya están iguales'}'}',
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ),
-          if (changes == 0)
-            const Padding(
-              padding: EdgeInsets.only(top: 40),
-              child: EmptyState(
-                icon: Icons.check_circle_outline,
-                message: 'Ya tiene todo al día.\nNo hay nada que guardar.',
+    return PopScope(
+      canPop: !_busy,
+      child: BusyGuard(
+        busy: _busy,
+        message: 'Guardando…',
+        child: Scaffold(
+          appBar: AppBar(title: const Text('Recibir productos')),
+          body: ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Text(
+                  'Enviado por ${file.author} el '
+                  '${DateFormat("d 'de' MMMM, HH:mm", 'es').format(file.createdAt)}'
+                  '${same == 0 ? '' : '\n$same ${same == 1 ? 'producto ya está igual' : 'productos ya están iguales'}'}',
+                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                ),
               ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Marcado: se guarda. Sin marcar: se queda como está.',
+              if (changes == 0)
+                const Padding(
+                  padding: EdgeInsets.only(top: 40),
+                  child: EmptyState(
+                    icon: Icons.check_circle_outline,
+                    message: 'Ya tiene todo al día.\nNo hay nada que guardar.',
                   ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ActionChip(
-                        label: const Text('Marcar todo'),
-                        onPressed: () => _mark(
-                          _items.where((i) => i.kind != IncomingKind.same),
-                        ),
+                      const Text(
+                        'Marcado: se guarda. Sin marcar: se queda como está.',
                       ),
-                      ActionChip(
-                        label: const Text('Solo los nuevos'),
-                        onPressed: () => _mark(of(IncomingKind.added)),
-                      ),
-                      ActionChip(
-                        label: const Text('Dejar todo como está'),
-                        onPressed: () => _mark(const []),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          ActionChip(
+                            label: const Text('Marcar todo'),
+                            onPressed: () => _mark(
+                              _items.where((i) => i.kind != IncomingKind.same),
+                            ),
+                          ),
+                          ActionChip(
+                            label: const Text('Solo los nuevos'),
+                            onPressed: () => _mark(of(IncomingKind.added)),
+                          ),
+                          ActionChip(
+                            label: const Text('Dejar todo como está'),
+                            onPressed: () => _mark(const []),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-          for (final (title, list) in groups)
-            if (list.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
-                child: Text(
-                  '$title (${list.length})',
-                  style: theme.textTheme.titleMedium,
                 ),
-              ),
-              for (final i in list)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                  child: _IncomingTile(
-                    i,
-                    selected: _selected.contains(i),
-                    onChanged: (v) => setState(
-                      () => v ? _selected.add(i) : _selected.remove(i),
+              for (final (title, list) in groups)
+                if (list.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+                    child: Text(
+                      '$title (${list.length})',
+                      style: theme.textTheme.titleMedium,
                     ),
                   ),
-                ),
+                  for (final i in list)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                      child: _IncomingTile(
+                        i,
+                        selected: _selected.contains(i),
+                        onChanged: (v) => setState(
+                          () => v ? _selected.add(i) : _selected.remove(i),
+                        ),
+                      ),
+                    ),
+                ],
             ],
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: changes == 0
-              ? FilledButton(
-                  onPressed: () => context.go('/'),
-                  child: const Text('Ir al inicio'),
-                )
-              : FilledButton.icon(
-                  onPressed: _busy || _selected.isEmpty ? null : _save,
-                  icon: const Icon(Icons.check),
-                  label: Text(
-                    _busy
-                        ? 'Guardando…'
-                        : _selected.isEmpty
-                        ? 'Marque lo que quiere guardar'
-                        : 'Guardar ${_selected.length} de $changes',
-                  ),
-                ),
+          ),
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: changes == 0
+                  ? FilledButton(
+                      onPressed: () => context.go('/'),
+                      child: const Text('Ir al inicio'),
+                    )
+                  : FilledButton.icon(
+                      onPressed: _selected.isEmpty ? null : _save,
+                      icon: const Icon(Icons.check),
+                      label: Text(
+                        _selected.isEmpty
+                            ? 'Marque lo que quiere guardar'
+                            : 'Guardar ${_selected.length} de $changes',
+                      ),
+                    ),
+            ),
+          ),
         ),
       ),
     );

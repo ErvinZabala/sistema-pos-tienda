@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -349,4 +351,87 @@ void showSnack(BuildContext context, String message, {bool error = false}) {
         backgroundColor: error ? scheme.error : null,
       ),
     );
+}
+
+/// Mientras [busy], nada de [child] se puede tocar. El aviso sale solo si
+/// demora, para que lo rápido no parpadee.
+class BusyGuard extends StatelessWidget {
+  const BusyGuard({
+    super.key,
+    required this.busy,
+    required this.message,
+    required this.child,
+  });
+  final bool busy;
+  final String message;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      child,
+      if (busy) ...[
+        const ModalBarrier(dismissible: false),
+        Positioned.fill(child: _BusyNotice(message)),
+      ],
+    ],
+  );
+}
+
+class _BusyNotice extends StatefulWidget {
+  const _BusyNotice(this.message);
+  final String message;
+
+  @override
+  State<_BusyNotice> createState() => _BusyNoticeState();
+}
+
+class _BusyNoticeState extends State<_BusyNotice> {
+  bool _show = false;
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) setState(() => _show = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => !_show
+      ? const SizedBox.shrink()
+      : ColoredBox(
+          color: Colors.black38,
+          child: Center(
+            child: Card(
+              margin: const EdgeInsets.all(32),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox.square(
+                      dimension: 26,
+                      child: CircularProgressIndicator(strokeWidth: 3),
+                    ),
+                    const SizedBox(width: 18),
+                    Flexible(
+                      child: Text(
+                        widget.message,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
 }
