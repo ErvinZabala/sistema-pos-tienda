@@ -18,6 +18,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sections = ref.watch(sectionsProvider);
     final theme = Theme.of(context);
+    final storeName = ref.watch(storeNameProvider);
     final cart = ref.watch(cartProvider);
     final alertCount = ref.watch(alertsProvider).value?.total ?? 0;
     return Scaffold(
@@ -28,7 +29,11 @@ class HomeScreen extends ConsumerWidget {
             backgroundColor: theme.colorScheme.primary,
             foregroundColor: Colors.white,
             systemOverlayStyle: SystemUiOverlayStyle.light,
-            title: const Text(kStoreName),
+            // Vacío mientras carga, para que no se vea un nombre y luego otro.
+            title: Text(
+              storeName.hasValue ? storeName.value ?? kDefaultStoreName : '',
+              overflow: TextOverflow.ellipsis,
+            ),
             titleTextStyle: theme.appBarTheme.titleTextStyle?.copyWith(
               color: Colors.white,
             ),
@@ -56,6 +61,8 @@ class HomeScreen extends ConsumerWidget {
                   switch (v) {
                     case 'order':
                       showReorderSections(context, ref);
+                    case 'customize':
+                      context.push('/customize');
                     case 'send':
                       context.push('/send');
                     case 'receive':
@@ -127,11 +134,34 @@ class HomeScreen extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
+                  PopupMenuItem(
+                    value: 'customize',
+                    child: ListTile(
+                      leading: Icon(Icons.storefront),
+                      title: Text('Personalizar'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
                 ],
               ),
             ],
           ),
           const SliverToBoxAdapter(child: _Lookup()),
+          if (storeName.hasValue && storeName.value == null)
+            SliverToBoxAdapter(
+              child: Card(
+                margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+                child: ListTile(
+                  leading: Icon(
+                    Icons.storefront,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: const Text('Póngale nombre a su tienda'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/customize'),
+                ),
+              ),
+            ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 18, 8, 6),

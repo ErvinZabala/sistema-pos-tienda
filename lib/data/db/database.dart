@@ -125,6 +125,9 @@ class Actor {
   /// Costos, ganancias y proveedores: Dueña y Encargado, no el Ayudante.
   bool get canSeeCosts => role != 'helper';
 
+  /// Nombre de la tienda y, más adelante, las cuentas.
+  bool get canCustomize => role == 'owner';
+
   /// Enviar y recibir productos por archivo.
   bool get canTransfer => role != 'helper';
 
@@ -152,6 +155,7 @@ class DbValidationException implements Exception {
     StockLots,
     Sales,
     SaleItems,
+    StoreSettings,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -159,7 +163,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'sistema_pos'));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -273,11 +277,42 @@ class AppDatabase extends _$AppDatabase {
           'WHERE l.product_id = products.id AND l.deleted_at IS NULL)',
         );
       }
+      if (from < 8) await m.createTable(storeSettings);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  // ───────────────────────── Personalizar ─────────────────────────
+
+  static const maxStoreName = 40;
+
+  /// Nombre propio de la tienda; null si todavía no lo pusieron.
+  Stream<String?> watchStoreName() =>
+      (select(storeSettings)..where((s) => s.key.equals('store_name')))
+          .watchSingleOrNull()
+          .map((s) => s?.value);
+
+  Future<void> setStoreName(String name) async {
+    final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (!actor.canCustomize) {
+      throw DbValidationException('Solo la dueña puede cambiar el nombre.');
+    }
+    if (clean.isEmpty) {
+      throw DbValidationException('Escriba el nombre de la tienda');
+    }
+    if (clean.length > maxStoreName) {
+      throw DbValidationException('El nombre es muy largo');
+    }
+    await into(storeSettings).insertOnConflictUpdate(
+      StoreSettingsCompanion.insert(
+        key: 'store_name',
+        value: clean,
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
 
   /// Secciones iniciales acordadas con la tienda.
   Future<void> _seedSections() async {

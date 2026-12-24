@@ -17,6 +17,11 @@ final dbProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
+/// Nombre propio de la tienda (null: todavía no lo pusieron).
+final storeNameProvider = StreamProvider<String?>(
+  (ref) => ref.watch(dbProvider).watchStoreName(),
+);
+
 final sectionsProvider = StreamProvider<List<SectionWithCount>>(
   (ref) => ref.watch(dbProvider).watchSections(),
 );

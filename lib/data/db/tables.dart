@@ -21,6 +21,16 @@ class Sections extends Table with SyncColumns {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 }
 
+/// Lo que cada tienda personaliza (por ahora, su nombre).
+class StoreSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
 /// Cómo se vende la unidad base del producto.
 enum SaleUnit { unit, kg }
 

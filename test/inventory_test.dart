@@ -231,6 +231,7 @@ void main() {
       ),
     );
     // Dejar el archivo como lo tenía la versión anterior de la app.
+    await d.customStatement('DROP TABLE store_settings');
     await d.customStatement('DROP TABLE sale_items');
     await d.customStatement('DROP TABLE sales');
     await d.customStatement('DROP TABLE stock_lots');
@@ -243,6 +244,8 @@ void main() {
     d = AppDatabase(NativeDatabase(file));
     expect((await d.productById(id))!.stock, 12.5);
     expect((await d.productById(id))!.tracksStock, isTrue);
+    await d.setStoreName('  Doña   Rosa ');
+    expect(await d.watchStoreName().first, 'Doña Rosa');
     expect((await d.watchLots(id).first).single.lot.remainingQty, 12.5);
     await d.removeStock(productId: id, qty: 2.5, reason: 'Otro');
     expect((await d.productById(id))!.stock, 10);

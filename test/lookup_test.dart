@@ -155,6 +155,15 @@ void main() {
     await settle();
     expect(find.text('¿Cuánto cuesta?'), findsOneWidget);
     expect(find.text('Sacar foto'), findsOneWidget);
+    // Ponerle nombre a la tienda.
+    expect(find.text('Mi Tienda'), findsOneWidget);
+    await tap(find.text('Póngale nombre a su tienda'));
+    await tap(find.text('Guardar'));
+    expect(find.text('Escriba el nombre de la tienda'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Tienda Doña Rosa');
+    await tap(find.text('Guardar'));
+    expect(find.text('Tienda Doña Rosa'), findsOneWidget);
+    expect(find.text('Póngale nombre a su tienda'), findsNothing);
     expect(find.byIcon(Icons.qr_code_scanner), findsNothing);
 
     await tap(find.text('Buscar por nombre'));

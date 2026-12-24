@@ -153,5 +153,8 @@ ThemeData buildTheme() {
   );
 }
 
-/// Nombre de la tienda (provisional; se podrá cambiar desde la app).
-const kStoreName = 'Mi Tienda';
+/// Nombre de la app. El que se ve bajo el ícono está en AndroidManifest.xml.
+const kAppName = 'Caserita';
+
+/// Se muestra hasta que la tienda ponga su propio nombre.
+const kDefaultStoreName = 'Mi Tienda';

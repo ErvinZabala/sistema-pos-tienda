@@ -1,4 +1,6 @@
-# Sistema POS Tienda
+<img src="assets/logo.png" width="112" alt="Logo de Caserita">
+
+# Caserita
 
 App Android para una tienda de barrio (Santa Cruz, Bolivia). Lo principal: que
 cualquier trabajador sepa **cuánto cuesta** un producto sacándole una foto o
@@ -6,6 +8,7 @@ buscándolo por nombre, **sin internet**. También lleva inventario y ventas.
 
 ## Funciones (plan)
 
+- Cada tienda la personaliza: nombre propio, secciones, íconos y colores
 - Secciones y productos con fotos, presentaciones (unidad, maple…), precio por mayor y venta por kg
 - Consulta de precios por foto o por nombre: muestra todos los tamaños del producto juntos
 - Registro rápido: foto, nombre, tamaño y precio (las cantidades son opcionales)
@@ -40,7 +43,7 @@ flutter run                   # con un celular Android conectado
 | 5 | Ventas: carrito, cobro, historial y resumen del día (el PIN de ayudantes va con la etapa 8) | ✅ |
 | 6 | Consulta de precios: tamaños juntos, registro rápido, sin códigos de barras | ✅ |
 | 7 | Enviar y recibir productos por archivo, sin internet | ✅ |
-| 8 | Usuarios y nube | ⏳ |
+| 8 | Usuarios y nube: cada tienda decide cuántas cuentas crear y cuántas son principales | ⏳ |
 | 9 | Avisar a la dueña lo no registrado y cambiar varios precios a la vez | ⏳ |
 | 10 | Publicación e instalación en los celulares | ⏳ |
 

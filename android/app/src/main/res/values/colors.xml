@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#0B5A41</color>
+    <!-- El mismo fondo de la app: así no parpadea al abrir. -->
+    <color name="app_background">#F3F6F2</color>
+</resources>

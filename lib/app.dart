@@ -5,6 +5,7 @@ import 'core/theme.dart';
 import 'ui/alerts_screen.dart';
 import 'ui/audit_screen.dart';
 import 'ui/charge_screen.dart';
+import 'ui/customize_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/identify_screen.dart';
 import 'ui/product_detail_screen.dart';
@@ -53,6 +54,7 @@ final router = GoRouter(
     ),
     GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
     GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersScreen()),
+    GoRoute(path: '/customize', builder: (_, _) => const CustomizeScreen()),
     GoRoute(path: '/send', builder: (_, _) => const SendScreen()),
     GoRoute(path: '/receive', builder: (_, _) => const ReceiveScreen()),
     GoRoute(path: '/trash', builder: (_, _) => const TrashScreen()),
@@ -104,7 +106,7 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: kStoreName,
+      title: kAppName,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       routerConfig: router,

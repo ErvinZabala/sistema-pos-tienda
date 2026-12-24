@@ -15,6 +15,7 @@ import 'package:sistema_pos_tienda/data/db/database.dart';
 import 'package:sistema_pos_tienda/data/providers.dart';
 import 'package:sistema_pos_tienda/data/transfer_file.dart';
 import 'package:sistema_pos_tienda/ui/audit_screen.dart';
+import 'package:sistema_pos_tienda/ui/customize_screen.dart';
 import 'package:sistema_pos_tienda/ui/identify_screen.dart';
 import 'package:sistema_pos_tienda/ui/receive_screen.dart';
 import 'package:sistema_pos_tienda/ui/section_form.dart';
@@ -179,6 +180,14 @@ void main() {
       ).write(zip, photosDir: Directory.systemTemp.path);
     });
     await alone('8_recibir', ReceiveScreen(path: zip));
+    await tester.runAsync(() => db.setStoreName('Tienda Doña Rosa'));
+    await tester.runAsync(
+      () => precacheImage(
+        const AssetImage('assets/logo.png'),
+        tester.element(find.byType(MaterialApp)),
+      ),
+    );
+    await alone('10_personalizar', const CustomizeScreen());
     await alone('9_registro', const AuditScreen());
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
