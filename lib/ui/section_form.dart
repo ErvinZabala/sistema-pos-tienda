@@ -4,39 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/db/database.dart';
 import '../data/providers.dart';
 import 'widgets/product_widgets.dart';
-
-const _icons = [
-  '🍚',
-  '🥛',
-  '🥤',
-  '🧴',
-  '🧼',
-  '🍬',
-  '🍞',
-  '🌭',
-  '🧂',
-  '🏠',
-  '🥚',
-  '🍪',
-  '🧃',
-  '🍺',
-  '🧻',
-  '🪥',
-  '🍝',
-  '🥫',
-  '🫒',
-  '☕',
-  '🍫',
-  '🧀',
-  '🍗',
-  '🐶',
-  '👶',
-  '💊',
-  '🔋',
-  '🕯️',
-  '🧹',
-  '📦',
-];
+import 'widgets/section_style.dart';
 
 const _colors = [
   0xFFFF8F00,
@@ -75,7 +43,7 @@ class SectionFormScreen extends ConsumerStatefulWidget {
 
 class _SectionFormScreenState extends ConsumerState<SectionFormScreen> {
   late final _name = TextEditingController(text: widget.section?.name);
-  late String _icon = widget.section?.icon ?? '📦';
+  late String _icon = widget.section?.icon ?? 'basket';
   late int _color = widget.section?.color ?? _colors.first;
   bool _saving = false;
 
@@ -161,6 +129,7 @@ class _SectionFormScreenState extends ConsumerState<SectionFormScreen> {
           const SizedBox(height: 8),
           _IconPicker(
             selected: _icon,
+            color: _color,
             onChanged: (i) => setState(() => _icon = i),
           ),
           const SizedBox(height: 20),
@@ -187,23 +156,51 @@ class _SectionFormScreenState extends ConsumerState<SectionFormScreen> {
 }
 
 class _IconPicker extends StatelessWidget {
-  const _IconPicker({required this.selected, required this.onChanged});
+  const _IconPicker({
+    required this.selected,
+    required this.color,
+    required this.onChanged,
+  });
+  final int color;
   final String selected;
   final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
+    final key = sectionIconKey(selected);
+    final tones = sectionTones(color);
+    final scheme = Theme.of(context).colorScheme;
     return RepaintBoundary(
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
+      child: GridView.extent(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        maxCrossAxisExtent: 64,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
         children: [
-          for (final i in _icons)
-            ChoiceChip(
-              label: Text(i, style: const TextStyle(fontSize: 22)),
-              selected: selected == i,
-              showCheckmark: false,
-              onSelected: (_) => onChanged(i),
+          for (final MapEntry(key: k, value: (icon, label))
+              in sectionIcons.entries)
+            Tooltip(
+              message: label,
+              child: Material(
+                color: k == key ? tones.strong : Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color: k == key ? tones.strong : scheme.outlineVariant,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => onChanged(k),
+                  child: Icon(
+                    icon,
+                    size: 28,
+                    semanticLabel: label,
+                    color: k == key ? Colors.white : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ),
         ],
       ),
@@ -228,7 +225,7 @@ class _ColorPicker extends StatelessWidget {
               onTap: () => onChanged(c),
               child: CircleAvatar(
                 radius: 20,
-                backgroundColor: Color(c),
+                backgroundColor: sectionTones(c).strong,
                 child: selected == c
                     ? const Icon(Icons.check, color: Colors.white)
                     : null,
@@ -262,7 +259,7 @@ Future<void> showReorderSections(BuildContext context, WidgetRef ref) async {
                 for (final s in items)
                   ListTile(
                     key: ValueKey(s.id),
-                    leading: Text(s.icon, style: const TextStyle(fontSize: 24)),
+                    leading: SectionBadge(icon: s.icon, color: s.color),
                     title: Text(s.name),
                     trailing: const Icon(Icons.drag_handle),
                   ),

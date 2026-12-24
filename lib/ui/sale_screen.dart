@@ -110,7 +110,10 @@ class SaleScreen extends ConsumerWidget {
       bottomNavigationBar: cart.isEmpty
           ? null
           : Material(
-              color: theme.colorScheme.surfaceContainer,
+              color: Colors.white,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),

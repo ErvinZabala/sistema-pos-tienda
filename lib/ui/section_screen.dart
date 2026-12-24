@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/providers.dart';
 import 'section_form.dart';
 import 'widgets/product_widgets.dart';
+import 'widgets/section_style.dart';
 
 class SectionScreen extends ConsumerWidget {
   const SectionScreen({super.key, required this.sectionId});
@@ -16,7 +17,18 @@ class SectionScreen extends ConsumerWidget {
     final productsAsync = ref.watch(sectionProductsProvider(sectionId));
     return Scaffold(
       appBar: AppBar(
-        title: Text(section == null ? '' : '${section.icon} ${section.name}'),
+        titleSpacing: 0,
+        title: section == null
+            ? null
+            : Row(
+                children: [
+                  SectionBadge(icon: section.icon, color: section.color),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(section.name, overflow: TextOverflow.ellipsis),
+                  ),
+                ],
+              ),
         actions: [
           IconButton(
             tooltip: 'Buscar en esta sección',
@@ -47,9 +59,9 @@ class SectionScreen extends ConsumerWidget {
                     'Agregue uno con el botón de abajo.',
               )
             : ListView.separated(
-                padding: const EdgeInsets.only(bottom: 96),
+                padding: const EdgeInsets.only(top: 8, bottom: 96),
                 itemCount: items.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (_, i) => ProductTile(items[i]),
               ),
       ),

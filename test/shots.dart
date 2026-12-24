@@ -1,0 +1,150 @@
+// Saca imágenes de las pantallas para revisar el diseño (no es una prueba).
+// flutter test --update-goldens test/shots.dart
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sistema_pos_tienda/app.dart';
+import 'package:sistema_pos_tienda/core/theme.dart';
+import 'package:sistema_pos_tienda/data/db/database.dart';
+import 'package:sistema_pos_tienda/data/providers.dart';
+import 'package:sistema_pos_tienda/ui/identify_screen.dart';
+import 'package:sistema_pos_tienda/ui/section_form.dart';
+
+Future<void> _fonts() async {
+  final manifest =
+      json.decode(await rootBundle.loadString('FontManifest.json')) as List;
+  for (final f in manifest) {
+    final loader = FontLoader(f['family'] as String);
+    for (final a in f['fonts'] as List) {
+      loader.addFont(rootBundle.load(a['asset'] as String));
+    }
+    await loader.load();
+  }
+  final dir =
+      '${Platform.environment['FLUTTER_ROOT']}'
+      '/bin/cache/artifacts/material_fonts';
+  final roboto = FontLoader('Roboto');
+  for (final w in ['regular', 'medium', 'bold', 'black']) {
+    roboto.addFont(
+      File('$dir/roboto-$w.ttf').readAsBytes().then(ByteData.sublistView),
+    );
+  }
+  await roboto.load();
+}
+
+void main() {
+  testWidgets('imágenes', (tester) async {
+    await tester.runAsync(() async {
+      await initializeDateFormatting('es');
+      await _fonts();
+    });
+    tester.view.physicalSize = const Size(780, 1690);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final db = AppDatabase(NativeDatabase.memory());
+    late List<Section> sections;
+    late String coke;
+    await tester.runAsync(() async {
+      sections = await db.allSections();
+      final drinks = sections.firstWhere((s) => s.name == 'Bebidas').id;
+      Future<String> add(
+        String n,
+        String? b,
+        String? s,
+        int c, {
+        double q = 0,
+      }) => db.saveProduct(
+        ProductDraft(
+          sectionId: drinks,
+          name: n,
+          brand: b,
+          presentation: s,
+          priceCents: c,
+          stock: q,
+        ),
+      );
+      await add('Coca-Cola', null, '1 L', 800);
+      coke = await add('Coca-Cola', null, '2 L', 1300, q: 12);
+      await add('Coca-Cola', null, '3 L', 1700);
+      await add('Power', 'Powerade', '500 ml', 850);
+      await add('Agua sin gas', 'Vital', '2 L', 700);
+    });
+
+    Future<void> settle() async {
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> shot(String name) => expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('shots/$name.png'),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dbProvider.overrideWithValue(db)],
+        child: const App(),
+      ),
+    );
+    await settle();
+    await shot('1_inicio');
+    router.push(
+      '/section/${sections.firstWhere((s) => s.name == 'Bebidas').id}',
+    );
+    await settle();
+    await shot('2_seccion');
+    router.push('/product/$coke');
+    await settle();
+    await shot('3_ficha');
+    router.push('/product/new?like=$coke');
+    await settle();
+    await shot('4_formulario');
+    final items = (await tester.runAsync(db.allProductItems))!;
+
+    Future<void> alone(String name, Widget w) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [dbProvider.overrideWithValue(db)],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildTheme(),
+            home: w,
+          ),
+        ),
+      );
+      await settle();
+      await shot(name);
+    }
+
+    await alone('5_seccion_form', SectionFormScreen(section: sections[2]));
+    List<ProductListItem> named(String n) => [
+      for (final i in items)
+        if (i.product.name == n) i,
+    ];
+    await alone(
+      '6_resultado',
+      Scaffold(
+        appBar: AppBar(title: const Text('¿Cuánto cuesta?')),
+        body: ListView(
+          children: [
+            FamilyCard(items: named('Coca-Cola'), best: true, onTap: (_) {}),
+            FamilyCard(items: named('Power'), best: false, onTap: (_) {}),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(db.close);
+  });
+}

@@ -13,6 +13,7 @@ import '../data/providers.dart';
 import 'photo_preview_screen.dart';
 import 'widgets/date_field.dart';
 import 'widgets/product_widgets.dart';
+import 'widgets/section_style.dart';
 
 const _maxPhotos = 3;
 
@@ -450,9 +451,14 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 for (final s in _sections)
                   DropdownMenuItem(
                     value: s.id,
-                    child: Text(
-                      '${s.icon} ${s.name}',
-                      overflow: TextOverflow.ellipsis,
+                    child: Row(
+                      children: [
+                        SectionBadge(icon: s.icon, color: s.color, size: 32),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(s.name, overflow: TextOverflow.ellipsis),
+                        ),
+                      ],
                     ),
                   ),
               ],

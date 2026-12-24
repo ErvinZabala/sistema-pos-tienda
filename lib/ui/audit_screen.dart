@@ -6,6 +6,7 @@ import '../core/money.dart';
 import '../data/db/database.dart';
 import '../data/providers.dart';
 import 'widgets/product_widgets.dart';
+import 'widgets/section_style.dart';
 
 /// Registro de movimientos: qué se cambió, quién y cuándo. Permite revertir.
 class AuditScreen extends ConsumerStatefulWidget {
@@ -511,6 +512,7 @@ List<FieldChange> auditChanges(AuditEntry e, Map<String, String> sectionNames) {
       if (v == null) return null;
       return switch (k) {
         'priceCents' => formatBs(v as int),
+        'icon' => sectionIcons[sectionIconKey(v as String)]!.$2,
         'stock' || 'minStock' => formatQty((v as num).toDouble()),
         'saleUnit' => v == SaleUnit.kg.index ? 'Kilo' : 'Unidad',
         'expiresAt' => DateFormat(

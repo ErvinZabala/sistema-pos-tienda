@@ -24,10 +24,11 @@ class SectionWithCount {
 
 /// Producto para listas: con su primera foto y el nombre de su sección.
 class ProductListItem {
-  ProductListItem(this.product, this.photoPath, this.sectionName);
+  ProductListItem(this.product, this.photoPath, this.section);
   final Product product;
   final String? photoPath;
-  final String sectionName;
+  final Section section;
+  String get sectionName => section.name;
 }
 
 /// Producto completo, para la ficha y el formulario.
@@ -278,16 +279,16 @@ class AppDatabase extends _$AppDatabase {
   /// Secciones iniciales acordadas con la tienda.
   Future<void> _seedSections() async {
     const initial = [
-      ('Abarrotes', '🍚', 0xFFFF8F00),
-      ('Lácteos', '🥛', 0xFF1E88E5),
-      ('Bebidas', '🥤', 0xFFE53935),
-      ('Limpieza', '🧴', 0xFF00ACC1),
-      ('Higiene personal', '🧼', 0xFF8E24AA),
-      ('Snacks y dulces', '🍬', 0xFFD81B60),
-      ('Panadería', '🍞', 0xFF8D6E63),
-      ('Embutidos y congelados', '🌭', 0xFFF4511E),
-      ('Condimentos', '🧂', 0xFF7CB342),
-      ('Bazar / Varios', '🏠', 0xFF546E7A),
+      ('Abarrotes', 'grain', 0xFFFF8F00),
+      ('Lácteos', 'milk', 0xFF1E88E5),
+      ('Bebidas', 'soda', 0xFFE53935),
+      ('Limpieza', 'cleaning', 0xFF00ACC1),
+      ('Higiene personal', 'soap', 0xFF8E24AA),
+      ('Snacks y dulces', 'candy', 0xFFD81B60),
+      ('Panadería', 'bread', 0xFF8D6E63),
+      ('Embutidos y congelados', 'meat', 0xFFF4511E),
+      ('Condimentos', 'spices', 0xFF7CB342),
+      ('Bazar / Varios', 'home', 0xFF546E7A),
     ];
     await batch((b) {
       for (var i = 0; i < initial.length; i++) {
@@ -526,7 +527,7 @@ class AppDatabase extends _$AppDatabase {
   ProductListItem _toListItem(TypedResult r) => ProductListItem(
     r.readTable(products),
     r.readTableOrNull(productPhotos)?.localPath,
-    r.readTable(sections).name,
+    r.readTable(sections),
   );
 
   /// Todos los tamaños de un mismo producto, del más barato al más caro.

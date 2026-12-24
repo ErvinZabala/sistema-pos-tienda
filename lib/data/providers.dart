@@ -135,7 +135,7 @@ final allSectionNamesProvider = StreamProvider<Map<String, String>>((ref) {
   return db
       .select(db.sections)
       .watch()
-      .map((list) => {for (final s in list) s.id: '${s.icon} ${s.name}'});
+      .map((list) => {for (final s in list) s.id: s.name});
 });
 
 final priceHistoryProvider = StreamProvider.family<List<PriceChange>, String>(

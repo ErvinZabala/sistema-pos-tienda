@@ -55,19 +55,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           controller: _controller,
           autofocus: true,
           textInputAction: TextInputAction.search,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onPrimary,
-            fontSize: 18,
-          ),
-          cursorColor: Theme.of(context).colorScheme.onPrimary,
+          style: const TextStyle(fontSize: 18),
           decoration: InputDecoration(
             hintText: section == null
                 ? 'Buscar producto…'
                 : 'Buscar en ${section.name}…',
-            hintStyle: TextStyle(
-              color: Theme.of(context).colorScheme.onPrimary
-                  .withValues(alpha: 0.7),
-            ),
+            filled: false,
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
@@ -114,8 +107,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   : ListView.separated(
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       itemCount: items.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (_, i) => ProductTile(
                         items[i],
                         showSection: widget.sectionId == null,

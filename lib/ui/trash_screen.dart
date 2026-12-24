@@ -6,6 +6,7 @@ import '../core/money.dart';
 import '../data/db/database.dart';
 import '../data/providers.dart';
 import 'widgets/product_widgets.dart';
+import 'widgets/section_style.dart';
 
 /// Papelera: secciones y productos eliminados, con botón para recuperarlos.
 class TrashScreen extends ConsumerWidget {
@@ -50,7 +51,7 @@ class TrashScreen extends ConsumerWidget {
                 if (ss.isNotEmpty) const _Header('Secciones'),
                 for (final s in ss)
                   ListTile(
-                    leading: Text(s.icon, style: const TextStyle(fontSize: 28)),
+                    leading: SectionBadge(icon: s.icon, color: s.color),
                     title: Text(s.name),
                     subtitle: Text('Eliminada ${fmt.format(s.deletedAt!)}'),
                     trailing: TextButton.icon(

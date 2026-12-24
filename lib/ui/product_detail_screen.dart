@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../core/features.dart';
 import '../core/money.dart';
+import '../core/theme.dart';
 import '../data/db/database.dart';
 import '../data/photo_storage.dart';
 import '../data/providers.dart';
@@ -109,8 +110,14 @@ class _Detail extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           if (d.photos.isNotEmpty)
-            SizedBox(
-              height: 260,
+            Container(
+              height: 250,
+              margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              clipBehavior: Clip.antiAlias,
               child: PageView(
                 children: [
                   for (final ph in d.photos)
@@ -146,8 +153,8 @@ class _Detail extends ConsumerWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(16),
+                    color: kPriceYellow,
+                    borderRadius: BorderRadius.circular(22),
                   ),
                   child: Column(
                     children: [
@@ -155,14 +162,18 @@ class _Detail extends ConsumerWidget {
                         Text(
                           '${scanned.name} (${formatQty(scanned.units)} $unitLabel)',
                           style: theme.textTheme.titleLarge?.copyWith(
-                            color: theme.colorScheme.onPrimaryContainer,
+                            color: kOnPriceYellow,
                           ),
                         ),
-                      Text(
-                        formatBs(scanned?.priceCents ?? p.priceCents),
-                        style: theme.textTheme.displayMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.onPrimaryContainer,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          formatBs(scanned?.priceCents ?? p.priceCents),
+                          style: theme.textTheme.displayMedium?.copyWith(
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -1.5,
+                            color: kOnPriceYellow,
+                          ),
                         ),
                       ),
                       Text(
@@ -171,9 +182,7 @@ class _Detail extends ConsumerWidget {
                             : isKg
                             ? 'por kilo'
                             : 'por unidad',
-                        style: TextStyle(
-                          color: theme.colorScheme.onPrimaryContainer,
-                        ),
+                        style: TextStyle(color: kOnPriceYellow),
                       ),
                     ],
                   ),
@@ -251,31 +260,39 @@ class _Detail extends ConsumerWidget {
                 ),
                 _StockActions(product: p, packageId: scanned?.id),
                 _Lots(product: p, unitLabel: unitLabel),
-                const Divider(height: 32),
-                if (ref.watch(dbProvider).actor.canSeeCosts)
-                  _CostRow(product: p),
-                if (p.minStock != null)
-                  _InfoRow(
-                    icon: Icons.notifications_outlined,
-                    label: 'Avisar con',
-                    value: '${formatQty(p.minStock!)} $unitLabel',
+                const SizedBox(height: 16),
+                SoftCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
                   ),
-                if (p.location != null)
-                  _InfoRow(
-                    icon: Icons.place_outlined,
-                    label: 'Ubicación',
-                    value: p.location!,
-                  ),
-                if (kUseBarcodes && p.barcode != null)
-                  _InfoRow(
-                    icon: Icons.qr_code,
-                    label: 'Código',
-                    value: p.barcode!,
-                  ),
-                _InfoRow(
-                  icon: Icons.category_outlined,
-                  label: 'Sección',
-                  value: '${d.section.icon} ${d.section.name}',
+                  children: [
+                    if (ref.watch(dbProvider).actor.canSeeCosts)
+                      _CostRow(product: p),
+                    if (p.minStock != null)
+                      _InfoRow(
+                        icon: Icons.notifications_outlined,
+                        label: 'Avisar con',
+                        value: '${formatQty(p.minStock!)} $unitLabel',
+                      ),
+                    if (p.location != null)
+                      _InfoRow(
+                        icon: Icons.place_outlined,
+                        label: 'Ubicación',
+                        value: p.location!,
+                      ),
+                    if (kUseBarcodes && p.barcode != null)
+                      _InfoRow(
+                        icon: Icons.qr_code,
+                        label: 'Código',
+                        value: p.barcode!,
+                      ),
+                    _InfoRow(
+                      icon: Icons.category_outlined,
+                      label: 'Sección',
+                      value: d.section.name,
+                    ),
+                  ],
                 ),
                 _PriceHistory(productId: p.id),
               ],
@@ -335,14 +352,19 @@ class _OtherSizes extends ConsumerWidget {
             'Todos los tamaños',
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          for (final p in family)
-            SizePriceRow(
-              product: p,
-              selected: p.id == product.id,
-              onTap: p.id == product.id
-                  ? null
-                  : () => context.pushReplacement('/product/${p.id}'),
-            ),
+          const SizedBox(height: 8),
+          SoftCard(
+            children: [
+              for (final p in family)
+                SizePriceRow(
+                  product: p,
+                  selected: p.id == product.id,
+                  onTap: p.id == product.id
+                      ? null
+                      : () => context.pushReplacement('/product/${p.id}'),
+                ),
+            ],
+          ),
         ],
         const SizedBox(height: 8),
         OutlinedButton.icon(
@@ -509,7 +531,7 @@ class _PriceHistory extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('📈 Historial de precios', style: theme.textTheme.titleMedium),
+          Text('Historial de precios', style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),
           for (final c in list.take(6))
             Padding(
@@ -564,7 +586,13 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Icon(icon, size: 22, color: highlight ? error : null),
+          Icon(
+            icon,
+            size: 22,
+            color: highlight
+                ? error
+                : Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 12),
           Text('$label: ', style: const TextStyle(fontWeight: FontWeight.w600)),
           Expanded(

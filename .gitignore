@@ -57,3 +57,7 @@ android/key.properties
 
 # Archivos temporales del compilador de Kotlin
 android/.kotlin/
+
+# Imágenes para revisar el diseño
+test/shots/
+test/failures/

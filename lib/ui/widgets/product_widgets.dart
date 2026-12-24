@@ -2,47 +2,118 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/money.dart';
+import '../../core/theme.dart';
 import '../../data/db/database.dart';
 import '../../data/photo_storage.dart';
+import 'section_style.dart';
 
-/// Miniatura de la foto de un producto (o un ícono si no tiene foto).
+/// Miniatura de la foto de un producto. Sin foto, muestra el ícono de su
+/// sección con su color.
 class PhotoThumb extends StatelessWidget {
-  const PhotoThumb(this.relativePath, {super.key, this.size = 56});
+  const PhotoThumb(
+    this.relativePath, {
+    super.key,
+    this.size = 60,
+    this.section,
+  });
   final String? relativePath;
   final double size;
+  final Section? section;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final placeholder = Container(
-      width: size,
-      height: size,
-      color: scheme.surfaceContainerHighest,
-      child: Icon(
-        Icons.inventory_2_outlined,
-        size: size * 0.5,
-        color: scheme.onSurfaceVariant,
-      ),
-    );
-    if (relativePath == null) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: placeholder,
-      );
-    }
+    final s = section;
+    final placeholder = s != null
+        ? SectionBadge(icon: s.icon, color: s.color, size: size)
+        : Container(
+            width: size,
+            height: size,
+            color: scheme.surfaceContainerHighest,
+            child: Icon(
+              Icons.image_outlined,
+              size: size * 0.45,
+              color: scheme.onSurfaceVariant,
+            ),
+          );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: Image.file(
-        PhotoStorage.instance.resolve(relativePath!),
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        cacheWidth: (size * 3).round(),
-        gaplessPlayback: true,
-        errorBuilder: (_, _, _) => placeholder,
-      ),
+      borderRadius: BorderRadius.circular(size * 0.22),
+      child: relativePath == null
+          ? placeholder
+          : Image.file(
+              PhotoStorage.instance.resolve(relativePath!),
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              cacheWidth: (size * 3).round(),
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => placeholder,
+            ),
     );
   }
+}
+
+/// Precio en etiqueta amarilla, como las del estante.
+class PriceTag extends StatelessWidget {
+  const PriceTag(this.cents, {super.key, this.unit, this.size = 20});
+  final int cents;
+
+  /// Aclaración chica al lado, por ejemplo "/kg".
+  final String? unit;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(
+      horizontal: size * 0.5,
+      vertical: size * 0.22,
+    ),
+    decoration: BoxDecoration(
+      color: kPriceYellow,
+      borderRadius: BorderRadius.circular(size * 0.42),
+    ),
+    child: Text.rich(
+      TextSpan(
+        text: formatBs(cents),
+        children: [
+          if (unit != null)
+            TextSpan(
+              text: ' $unit',
+              style: TextStyle(
+                fontSize: size * 0.65,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+        ],
+      ),
+      maxLines: 1,
+      style: TextStyle(
+        color: kOnPriceYellow,
+        fontSize: size,
+        height: 1.2,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.3,
+      ),
+    ),
+  );
+}
+
+/// Tarjeta blanca que agrupa filas.
+class SoftCard extends StatelessWidget {
+  const SoftCard({super.key, required this.children, this.padding});
+  final List<Widget> children;
+  final EdgeInsets? padding;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: padding ?? EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    ),
+  );
 }
 
 /// Fila de producto en una lista: foto, nombre, presentación y precio grande.
@@ -75,23 +146,69 @@ class ProductTile extends StatelessWidget {
         : outOfStock
         ? 'Agotado'
         : 'Stock: ${formatQty(p.stock)}${p.saleUnit == SaleUnit.kg ? ' kg' : ''}';
-    return ListTile(
-      leading: PhotoThumb(item.photoPath),
-      title: Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        [if (subtitle.isNotEmpty) subtitle, ?stock].join('\n'),
-        style: outOfStock ? TextStyle(color: theme.colorScheme.error) : null,
-      ),
-      isThreeLine: subtitle.isNotEmpty && stock != null,
-      trailing: Text(
-        formatBs(p.priceCents) + (p.saleUnit == SaleUnit.kg ? '\n/kg' : ''),
-        textAlign: TextAlign.right,
-        style: theme.textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.bold,
-          color: theme.colorScheme.primary,
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12),
+      child: InkWell(
+        onTap: onTap ?? () => context.push('/product/${p.id}'),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: [
+              PhotoThumb(item.photoPath, section: item.section),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      p.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(height: 1.2),
+                    ),
+                    if (subtitle.isNotEmpty)
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (stock != null)
+                      Text(
+                        stock,
+                        style: TextStyle(
+                          color: outOfStock
+                              ? theme.colorScheme.error
+                              : theme.colorScheme.onSurfaceVariant,
+                          fontWeight: outOfStock ? FontWeight.w700 : null,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 2,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  heightFactor: 1,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: PriceTag(
+                      p.priceCents,
+                      unit: p.saleUnit == SaleUnit.kg ? '/kg' : null,
+                      size: 18,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-      onTap: onTap ?? () => context.push('/product/${p.id}'),
     );
   }
 }
@@ -119,7 +236,7 @@ class SizePriceRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             children: [
               Expanded(
@@ -134,12 +251,15 @@ class SizePriceRow extends StatelessWidget {
               const SizedBox(width: 12),
               // Con letra grande y precios largos se achica, nunca se corta.
               Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '${formatBs(product.priceCents)}${kg ? ' /kg' : ''}',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  heightFactor: 1,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: PriceTag(
+                      product.priceCents,
+                      unit: kg ? '/kg' : null,
+                      size: 22,
                     ),
                   ),
                 ),
@@ -167,8 +287,19 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 64, color: color),
-            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                size: 44,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
             Text(
               message,
               textAlign: TextAlign.center,

@@ -157,7 +157,7 @@ void main() {
     expect(find.text('Sacar foto'), findsOneWidget);
     expect(find.byIcon(Icons.qr_code_scanner), findsNothing);
 
-    await tap(find.text('Buscar'));
+    await tap(find.text('Buscar por nombre'));
     await tester.enterText(find.byType(TextField), 'coca');
     await settle();
     expect(find.textContaining('Agotado'), findsNothing);

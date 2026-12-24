@@ -202,7 +202,7 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
             height: 120,
             margin: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(16),
             ),
             clipBehavior: Clip.antiAlias,
@@ -265,15 +265,19 @@ class FamilyCard extends StatelessWidget {
     final photo = items.map((i) => i.photoPath).nonNulls.firstOrNull;
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-      color: best ? theme.colorScheme.primaryContainer : null,
-      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: best
+            ? BorderSide(color: theme.colorScheme.primary, width: 2)
+            : BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
       child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: Row(
               children: [
-                PhotoThumb(photo, size: 64),
+                PhotoThumb(photo, size: 68, section: items.first.section),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -282,7 +286,10 @@ class FamilyCard extends StatelessWidget {
                       if (best)
                         Text(
                           'Lo más parecido',
-                          style: theme.textTheme.bodySmall,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.primary,
+                          ),
                         ),
                       Text(
                         p.name,
