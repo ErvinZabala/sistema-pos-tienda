@@ -1,6 +1,6 @@
-<img src="assets/logo.png" width="112" alt="Logo de Caserita">
+<img src="assets/logo.png" width="112" alt="Logo de Mi Tienda">
 
-# Caserita
+# Mi Tienda
 
 App Android para una tienda de barrio (Santa Cruz, Bolivia). Lo principal: que
 cualquier trabajador sepa **cuánto cuesta** un producto sacándole una foto o

@@ -154,7 +154,7 @@ ThemeData buildTheme() {
 }
 
 /// Nombre de la app. El que se ve bajo el ícono está en AndroidManifest.xml.
-const kAppName = 'Caserita';
+const kAppName = 'Mi Tienda';
 
 /// Se muestra hasta que la tienda ponga su propio nombre.
 const kDefaultStoreName = 'Mi Tienda';
