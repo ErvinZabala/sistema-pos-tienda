@@ -2,9 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/features.dart';
 import '../core/theme.dart';
+import '../data/update_check.dart';
 import '../data/db/database.dart';
 import '../data/providers.dart';
 import '../data/worker_mode.dart';
@@ -20,7 +22,6 @@ class HomeScreen extends ConsumerWidget {
     final sections = ref.watch(sectionsProvider);
     final theme = Theme.of(context);
     final storeName = ref.watch(storeNameProvider);
-    final access = ref.watch(workerModeProvider);
     final canEdit = ref.watch(canEditProvider);
     final cart = ref.watch(cartProvider);
     final alertCount = ref.watch(alertsProvider).value?.total ?? 0;
@@ -59,69 +60,18 @@ class HomeScreen extends ConsumerWidget {
                   child: const Icon(Icons.notifications_outlined),
                 ),
               ),
-              PopupMenuButton<String>(
-                onSelected: (v) {
-                  switch (v) {
-                    case 'order':
-                      showReorderSections(context, ref);
-                    case 'unlock':
-                      context.push('/unlock');
-                    case 'lock':
-                      ref.read(workerModeProvider.notifier).lock();
-                    case 'worker':
-                      context.push('/worker');
-                    case 'customize':
-                      context.push('/customize');
-                    case 'send':
-                      context.push('/send');
-                    case 'receive':
-                      context.push('/receive');
-                    case 'sales':
-                      context.push('/sales');
-                    case 'suppliers':
-                      context.push('/suppliers');
-                    case 'audit':
-                      context.push('/audit');
-                    case 'trash':
-                      context.push('/trash');
-                  }
-                },
-                itemBuilder: (_) => [
-                  for (final (value, icon, label) in [
-                    if (!canEdit)
-                      ('unlock', Icons.lock_open, 'Entrar con PIN')
-                    else ...[
-                      if (access == Access.unlocked)
-                        ('lock', Icons.lock_outline, 'Volver a trabajador'),
-                      ('send', Icons.upload_outlined, 'Enviar productos'),
-                      ('receive', Icons.download_outlined, 'Recibir productos'),
-                      ('sales', Icons.receipt_long_outlined, 'Ventas del día'),
-                      (
-                        'suppliers',
-                        Icons.local_shipping_outlined,
-                        'Proveedores',
-                      ),
-                      ('audit', Icons.history, 'Registro de movimientos'),
-                      ('trash', Icons.delete_outline, 'Papelera'),
-                      ('order', Icons.swap_vert, 'Ordenar secciones'),
-                      ('worker', Icons.badge_outlined, 'Modo trabajador'),
-                      ('customize', Icons.storefront, 'Personalizar'),
-                    ],
-                  ])
-                    PopupMenuItem(
-                      value: value,
-                      child: ListTile(
-                        leading: Icon(icon),
-                        title: Text(label),
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ),
-                ],
+              IconButton(
+                tooltip: 'Más opciones',
+                onPressed: () => context.push('/menu'),
+                icon: const Icon(Icons.more_vert),
               ),
             ],
           ),
           const SliverToBoxAdapter(child: _Lookup()),
-          if (canEdit && storeName.hasValue && storeName.value == null)
+          const SliverToBoxAdapter(child: _Notices()),
+          if (ref.watch(actorProvider).canCustomize &&
+              storeName.hasValue &&
+              storeName.value == null)
             SliverToBoxAdapter(
               child: Card(
                 margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
@@ -347,5 +297,60 @@ class _Lookup extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Avisos que solo aparecen cuando hacen falta.
+class _Notices extends ConsumerWidget {
+  const _Notices();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final update = ref.watch(updateProvider);
+    final missing = ref.watch(canEditProvider)
+        ? ref.watch(missedProvider).value?.length ?? 0
+        : 0;
+    Widget card(IconData icon, String title, String text, VoidCallback onTap) =>
+        Card(
+          margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+          child: ListTile(
+            leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+            title: Text(title),
+            subtitle: Text(text),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onTap,
+          ),
+        );
+    return Column(
+      children: [
+        if (update != null)
+          card(
+            Icons.system_update_outlined,
+            'Hay una versión nueva (${update.version})',
+            'Toque para descargarla. No se pierde nada de la tienda.',
+            () => openUpdate(context, update),
+          ),
+        if (missing > 0)
+          card(
+            Icons.search_off,
+            missing == 1
+                ? 'Falta registrar 1 producto'
+                : 'Falta registrar $missing productos',
+            'Los buscaron y no estaban',
+            () => context.push('/missing'),
+          ),
+      ],
+    );
+  }
+}
+
+/// Abre la página de descarga en el navegador.
+Future<void> openUpdate(BuildContext context, NewVersion v) async {
+  final ok = await launchUrl(
+    v.page,
+    mode: LaunchMode.externalApplication,
+  ).catchError((_) => false);
+  if (!ok && context.mounted) {
+    showSnack(context, 'No se pudo abrir la página de descarga', error: true);
   }
 }

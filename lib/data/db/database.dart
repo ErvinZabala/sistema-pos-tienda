@@ -128,7 +128,7 @@ class Actor {
   /// Costos, ganancias y proveedores: Dueña y Encargado, no el Ayudante.
   bool get canSeeCosts => role != 'helper';
 
-  /// Nombre de la tienda y, más adelante, las cuentas.
+  /// Nombre de la tienda, las cuentas y el registro de todos.
   bool get canCustomize => role == 'owner';
 
   /// Enviar y recibir productos por archivo.
@@ -159,6 +159,8 @@ class DbValidationException implements Exception {
     Sales,
     SaleItems,
     StoreSettings,
+    MissedLookups,
+    SyncRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -166,7 +168,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'sistema_pos'));
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -284,6 +286,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 9) {
         await m.addColumn(photoFingerprints, photoFingerprints.shape);
       }
+      if (from < 10) {
+        await m.createTable(missedLookups);
+        await m.createTable(syncRows);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -293,17 +299,33 @@ class AppDatabase extends _$AppDatabase {
   // ───────────────────────── Personalizar ─────────────────────────
 
   static const maxStoreName = 40;
+  static const storeNameKey = 'store_name';
+
+  /// Ajustes propios de cada celular: no van en las copias de seguridad.
+  static const deviceSettings = [
+    'worker_mode',
+    'account',
+    'update_check',
+    'last_backup',
+    'sync_cursor',
+    'sync_pending',
+    'sync_role',
+    'sync_last',
+  ];
 
   /// Nombre propio de la tienda; null si todavía no lo pusieron.
   Stream<String?> watchStoreName() =>
-      (select(storeSettings)..where((s) => s.key.equals('store_name')))
+      (select(storeSettings)..where((s) => s.key.equals(storeNameKey)))
           .watchSingleOrNull()
           .map((s) => s?.value);
 
-  Future<void> setStoreName(String name) async {
+  /// El nombre limpio, o un error si no sirve o no le toca cambiarlo.
+  String checkStoreName(String name) {
     final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (!actor.canCustomize) {
-      throw DbValidationException('Solo la dueña puede cambiar el nombre.');
+      throw DbValidationException(
+        'Solo una cuenta principal puede cambiar el nombre.',
+      );
     }
     if (clean.isEmpty) {
       throw DbValidationException('Escriba el nombre de la tienda');
@@ -311,7 +333,7 @@ class AppDatabase extends _$AppDatabase {
     if (clean.length > maxStoreName) {
       throw DbValidationException('El nombre es muy largo');
     }
-    await saveSetting('store_name', clean);
+    return clean;
   }
 
   Future<String?> getSetting(String key) async => (await (select(
@@ -329,6 +351,19 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> deleteSetting(String key) =>
       (delete(storeSettings)..where((s) => s.key.equals(key))).go();
+
+  /// Vacía la tienda de este celular (no sus ajustes). Va siempre dentro de
+  /// una transacción que la vuelve a llenar.
+  Future<void> clearShop() async {
+    for (final t in allTables) {
+      if (t == storeSettings) continue;
+      await customStatement('DELETE FROM "${t.actualTableName}"');
+    }
+  }
+
+  /// Avisa a todas las pantallas tras escribir sin pasar por Drift.
+  void notifyAll() =>
+      notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
 
   /// Secciones iniciales acordadas con la tienda.
   Future<void> _seedSections() async {

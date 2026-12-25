@@ -29,6 +29,15 @@ class PhotoStorage {
 
   File resolve(String relativePath) => File(p.join(_dir.path, relativePath));
 
+  /// Copia una foto ya guardada con otro nombre. Devuelve el nuevo.
+  Future<String> duplicate(String relativePath) async {
+    final name = '${newId()}${p.extension(relativePath)}';
+    await resolve(relativePath).copy(p.join(_dir.path, name));
+    return name;
+  }
+
+  void remove(String relativePath) => resolve(relativePath).delete().ignore();
+
   /// Copia y comprime la foto elegida. Devuelve la ruta relativa.
   Future<String> importPhoto(String sourcePath) async {
     final name = '${newId()}.jpg';

@@ -147,7 +147,7 @@ void main() {
         () => db.deleteSupplier('x'),
         () => db.voidSale(sale),
         () => db.revert(entry),
-        () => db.setStoreName('X'),
+        () async => db.checkStoreName('X'),
       ]) {
         await expectLater(change(), denied);
       }
@@ -204,6 +204,8 @@ void main() {
     testWidgets('activar, quedar bloqueado y entrar con el PIN', (t) async {
       await start(t);
       await tap(t, find.byIcon(Icons.more_vert));
+      await t.ensureVisible(find.text('Modo trabajador'));
+      await t.pump();
       await tap(t, find.text('Modo trabajador'));
       await tap(t, find.text('Elegir PIN'));
       await pin(t, '1234');
@@ -222,7 +224,6 @@ void main() {
       expect(find.text('Ese no es el PIN.'), findsOneWidget);
       await pin(t, '1234');
       expect(c.read(workerModeProvider), Access.unlocked);
-      await tap(t, find.byIcon(Icons.more_vert));
       expect(find.text('Papelera'), findsOneWidget);
       await finish(t);
     });

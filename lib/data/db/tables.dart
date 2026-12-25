@@ -137,6 +137,45 @@ class StockLots extends Table with SyncColumns {
   IntColumn get totalCostCents => integer().nullable()();
 }
 
+/// Lo que alguien buscó y no estaba registrado, para agregarlo después.
+class MissedLookups extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get at => dateTime().withDefault(currentDateAndTime)();
+
+  /// Lo que escribió, o null si buscó con una foto.
+  TextColumn get query => text().nullable()();
+
+  /// Foto que sacó (ruta relativa).
+  TextColumn get photoPath => text().nullable()();
+  TextColumn get actorName => text()();
+
+  /// Ya se registró o se descartó.
+  DateTimeColumn get doneAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Cómo estaba cada cosa la última vez que se igualó con la nube. Sirve para
+/// saber qué falta enviar sin tener que anotarlo en cada cambio.
+class SyncRows extends Table {
+  TextColumn get kind => text()();
+  TextColumn get id => text()();
+
+  /// Huella del contenido ya enviado o recibido.
+  TextColumn get hash => text()();
+
+  /// Número que le puso la nube.
+  IntColumn get seq => integer().withDefault(const Constant(0))();
+
+  /// Solo en los lotes: cantidad que tenía. Se envía la diferencia, para que
+  /// dos celulares vendiendo a la vez no se pisen.
+  RealColumn get baseQty => real().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {kind, id};
+}
+
 enum PaymentMethod { cash, qr }
 
 /// Ventas. Una venta anulada no se borra: queda marcada con `voidedAt`.

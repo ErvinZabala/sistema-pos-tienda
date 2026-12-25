@@ -11,6 +11,7 @@ import '../data/product_recognizer.dart';
 import '../data/providers.dart';
 import '../data/worker_mode.dart';
 import 'widgets/cart_actions.dart';
+import 'missing_screen.dart';
 import 'widgets/product_widgets.dart';
 
 enum _Step { camera, preparing, analyzing, results, error }
@@ -257,7 +258,9 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
               icon: const Icon(Icons.add),
               label: const Text('No está: registrarlo con esta foto'),
             ),
-          ),
+          )
+        else if (_candidates.isEmpty || !_candidates.first.sure)
+          ReportMissing(key: ValueKey(_photoRel), photo: _photoRel),
       ],
     );
   }

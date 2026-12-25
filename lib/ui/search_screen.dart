@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/features.dart';
 import '../data/providers.dart';
+import 'missing_screen.dart';
 import 'widgets/cart_actions.dart';
 import 'widgets/product_widgets.dart';
 
@@ -100,9 +101,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               loading: () => const DelayedLoading(),
               error: (e, _) => Center(child: Text('Error: $e')),
               data: (items) => items.isEmpty
-                  ? EmptyState(
-                      icon: Icons.search_off,
-                      message: 'No se encontró "$_query"',
+                  ? Column(
+                      children: [
+                        Expanded(
+                          child: EmptyState(
+                            icon: Icons.search_off,
+                            message: 'No se encontró "$_query"',
+                          ),
+                        ),
+                        ReportMissing(
+                          key: ValueKey(_query),
+                          query: _query.trim(),
+                        ),
+                      ],
                     )
                   : ListView.separated(
                       keyboardDismissBehavior:

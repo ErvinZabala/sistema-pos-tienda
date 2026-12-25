@@ -20,10 +20,30 @@ enum Access {
 
 final workerModeProvider = NotifierProvider<WorkerMode, Access>(WorkerMode.new);
 
+/// Quién usa la app ahora, contando su cuenta y el modo trabajador.
+final actorProvider = NotifierProvider<CurrentActor, Actor>(CurrentActor.new);
+
+class CurrentActor extends Notifier<Actor> {
+  @override
+  Actor build() => ref.read(dbProvider).actor;
+
+  void set(Actor a) {
+    ref.read(dbProvider).actor = a;
+    state = a;
+  }
+}
+
 /// Si quien usa la app ahora puede cambiar cosas.
 final canEditProvider = Provider<bool>(
-  (ref) => ref.watch(workerModeProvider) != Access.worker,
+  (ref) => ref.watch(actorProvider).canEdit,
 );
+
+/// Si con el PIN podría hacer más cosas.
+final canUnlockProvider = Provider<bool>((ref) {
+  ref.watch(actorProvider);
+  return ref.watch(workerModeProvider) == Access.worker &&
+      ref.read(workerModeProvider.notifier).person.canEdit;
+});
 
 /// Modo trabajador: en este celular, para cambiar algo hay que poner el PIN.
 class WorkerMode extends Notifier<Access> {
@@ -42,6 +62,15 @@ class WorkerMode extends Notifier<Access> {
   DateTime? _leftAt;
 
   AppDatabase get _db => ref.read(dbProvider);
+
+  Actor _person = Actor.owner;
+
+  /// La persona dueña de la sesión en este celular, sin el modo trabajador.
+  Actor get person => _person;
+  set person(Actor a) {
+    _person = a;
+    _set(state);
+  }
 
   String get workerName => _data?['name'] as String? ?? '';
 
@@ -155,13 +184,17 @@ class WorkerMode extends Notifier<Access> {
   }
 
   void _set(Access a) {
-    _db.actor = a == Access.worker
-        ? Actor(
-            id: 'local-helper',
-            name: workerName.isEmpty ? defaultName : workerName,
-            role: 'helper',
-          )
-        : Actor.owner;
+    ref
+        .read(actorProvider.notifier)
+        .set(
+          a == Access.worker
+              ? Actor(
+                  id: 'local-helper',
+                  name: workerName.isEmpty ? defaultName : workerName,
+                  role: 'helper',
+                )
+              : _person,
+        );
     state = a;
   }
 

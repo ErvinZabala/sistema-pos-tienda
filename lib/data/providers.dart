@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'db/audit.dart';
 import 'db/database.dart';
 import 'db/inventory.dart';
+import 'db/prices.dart';
 import 'db/sales.dart';
 
 export 'db/audit.dart';
 export 'db/inventory.dart';
+export 'db/prices.dart';
 export 'db/sales.dart';
 export 'db/transfer.dart';
 
@@ -168,6 +170,11 @@ final lastCostProvider = StreamProvider.family<StockLot?, String>(
 
 final alertsProvider = StreamProvider<StoreAlerts>(
   (ref) => ref.watch(dbProvider).watchAlerts(),
+);
+
+/// Lo que buscaron y no estaba.
+final missedProvider = StreamProvider<List<MissedLookup>>(
+  (ref) => ref.watch(dbProvider).watchMissed(),
 );
 
 final suppliersProvider = StreamProvider<List<Supplier>>(

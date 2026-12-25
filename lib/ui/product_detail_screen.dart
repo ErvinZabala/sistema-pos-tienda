@@ -93,13 +93,13 @@ class _Detail extends ConsumerWidget {
       appBar: AppBar(
         title: Text(d.section.name),
         actions: [
-          if (!canEdit)
+          if (ref.watch(canUnlockProvider))
             IconButton(
               tooltip: 'Cambiar con PIN',
               icon: const Icon(Icons.lock_outline),
               onPressed: () => context.push('/unlock'),
-            )
-          else ...[
+            ),
+          if (canEdit) ...[
             IconButton(
               tooltip: 'Editar',
               icon: const Icon(Icons.edit_outlined),

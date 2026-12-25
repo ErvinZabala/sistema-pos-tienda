@@ -26,6 +26,8 @@ class ProductFormScreen extends ConsumerStatefulWidget {
     this.initialBarcode,
     this.initialPhoto,
     this.likeProductId,
+    this.initialName,
+    this.missedId,
   });
   final String? productId;
   final String? initialSectionId;
@@ -33,6 +35,12 @@ class ProductFormScreen extends ConsumerStatefulWidget {
 
   /// Foto ya sacada al buscar el producto (ruta relativa).
   final String? initialPhoto;
+
+  /// Nombre que alguien buscó y no estaba.
+  final String? initialName;
+
+  /// Aviso de "no lo encontré" que se cierra al guardar.
+  final String? missedId;
 
   /// "Agregar otro tamaño": copia nombre, marca y sección de este producto.
   final String? likeProductId;
@@ -129,6 +137,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _sections = sections;
     _sectionId = widget.initialSectionId;
     _barcode.text = widget.initialBarcode ?? '';
+    _name.text = widget.initialName ?? '';
     if (widget.initialPhoto != null) _photos.add(widget.initialPhoto!);
     if (!_editing && d != null) {
       final p = d.product;
@@ -278,6 +287,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             ),
           );
       _saved = true;
+      if (widget.missedId case final m?) {
+        final photo = await ref.read(dbProvider).closeMissed(m);
+        if (photo != null) PhotoStorage.instance.remove(photo);
+      }
       // En segundo plano: huellas de las fotos nuevas para reconocer por foto.
       ProductRecognizer.ensureFingerprints(ref.read(dbProvider)).ignore();
       if (!mounted) return;

@@ -7143,6 +7143,765 @@ class StoreSettingsCompanion extends UpdateCompanion<StoreSetting> {
   }
 }
 
+class $MissedLookupsTable extends MissedLookups
+    with TableInfo<$MissedLookupsTable, MissedLookup> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MissedLookupsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _queryMeta = const VerificationMeta('query');
+  @override
+  late final GeneratedColumn<String> query = GeneratedColumn<String>(
+    'query',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _photoPathMeta = const VerificationMeta(
+    'photoPath',
+  );
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+    'photo_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _actorNameMeta = const VerificationMeta(
+    'actorName',
+  );
+  @override
+  late final GeneratedColumn<String> actorName = GeneratedColumn<String>(
+    'actor_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _doneAtMeta = const VerificationMeta('doneAt');
+  @override
+  late final GeneratedColumn<DateTime> doneAt = GeneratedColumn<DateTime>(
+    'done_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    at,
+    query,
+    photoPath,
+    actorName,
+    doneAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'missed_lookups';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MissedLookup> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    }
+    if (data.containsKey('query')) {
+      context.handle(
+        _queryMeta,
+        query.isAcceptableOrUnknown(data['query']!, _queryMeta),
+      );
+    }
+    if (data.containsKey('photo_path')) {
+      context.handle(
+        _photoPathMeta,
+        photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta),
+      );
+    }
+    if (data.containsKey('actor_name')) {
+      context.handle(
+        _actorNameMeta,
+        actorName.isAcceptableOrUnknown(data['actor_name']!, _actorNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actorNameMeta);
+    }
+    if (data.containsKey('done_at')) {
+      context.handle(
+        _doneAtMeta,
+        doneAt.isAcceptableOrUnknown(data['done_at']!, _doneAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MissedLookup map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MissedLookup(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}at'],
+      )!,
+      query: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}query'],
+      ),
+      photoPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_path'],
+      ),
+      actorName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_name'],
+      )!,
+      doneAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}done_at'],
+      ),
+    );
+  }
+
+  @override
+  $MissedLookupsTable createAlias(String alias) {
+    return $MissedLookupsTable(attachedDatabase, alias);
+  }
+}
+
+class MissedLookup extends DataClass implements Insertable<MissedLookup> {
+  final String id;
+  final DateTime at;
+
+  /// Lo que escribió, o null si buscó con una foto.
+  final String? query;
+
+  /// Foto que sacó (ruta relativa).
+  final String? photoPath;
+  final String actorName;
+
+  /// Ya se registró o se descartó.
+  final DateTime? doneAt;
+  const MissedLookup({
+    required this.id,
+    required this.at,
+    this.query,
+    this.photoPath,
+    required this.actorName,
+    this.doneAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['at'] = Variable<DateTime>(at);
+    if (!nullToAbsent || query != null) {
+      map['query'] = Variable<String>(query);
+    }
+    if (!nullToAbsent || photoPath != null) {
+      map['photo_path'] = Variable<String>(photoPath);
+    }
+    map['actor_name'] = Variable<String>(actorName);
+    if (!nullToAbsent || doneAt != null) {
+      map['done_at'] = Variable<DateTime>(doneAt);
+    }
+    return map;
+  }
+
+  MissedLookupsCompanion toCompanion(bool nullToAbsent) {
+    return MissedLookupsCompanion(
+      id: Value(id),
+      at: Value(at),
+      query: query == null && nullToAbsent
+          ? const Value.absent()
+          : Value(query),
+      photoPath: photoPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoPath),
+      actorName: Value(actorName),
+      doneAt: doneAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(doneAt),
+    );
+  }
+
+  factory MissedLookup.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MissedLookup(
+      id: serializer.fromJson<String>(json['id']),
+      at: serializer.fromJson<DateTime>(json['at']),
+      query: serializer.fromJson<String?>(json['query']),
+      photoPath: serializer.fromJson<String?>(json['photoPath']),
+      actorName: serializer.fromJson<String>(json['actorName']),
+      doneAt: serializer.fromJson<DateTime?>(json['doneAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'at': serializer.toJson<DateTime>(at),
+      'query': serializer.toJson<String?>(query),
+      'photoPath': serializer.toJson<String?>(photoPath),
+      'actorName': serializer.toJson<String>(actorName),
+      'doneAt': serializer.toJson<DateTime?>(doneAt),
+    };
+  }
+
+  MissedLookup copyWith({
+    String? id,
+    DateTime? at,
+    Value<String?> query = const Value.absent(),
+    Value<String?> photoPath = const Value.absent(),
+    String? actorName,
+    Value<DateTime?> doneAt = const Value.absent(),
+  }) => MissedLookup(
+    id: id ?? this.id,
+    at: at ?? this.at,
+    query: query.present ? query.value : this.query,
+    photoPath: photoPath.present ? photoPath.value : this.photoPath,
+    actorName: actorName ?? this.actorName,
+    doneAt: doneAt.present ? doneAt.value : this.doneAt,
+  );
+  MissedLookup copyWithCompanion(MissedLookupsCompanion data) {
+    return MissedLookup(
+      id: data.id.present ? data.id.value : this.id,
+      at: data.at.present ? data.at.value : this.at,
+      query: data.query.present ? data.query.value : this.query,
+      photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
+      actorName: data.actorName.present ? data.actorName.value : this.actorName,
+      doneAt: data.doneAt.present ? data.doneAt.value : this.doneAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MissedLookup(')
+          ..write('id: $id, ')
+          ..write('at: $at, ')
+          ..write('query: $query, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('actorName: $actorName, ')
+          ..write('doneAt: $doneAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, at, query, photoPath, actorName, doneAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MissedLookup &&
+          other.id == this.id &&
+          other.at == this.at &&
+          other.query == this.query &&
+          other.photoPath == this.photoPath &&
+          other.actorName == this.actorName &&
+          other.doneAt == this.doneAt);
+}
+
+class MissedLookupsCompanion extends UpdateCompanion<MissedLookup> {
+  final Value<String> id;
+  final Value<DateTime> at;
+  final Value<String?> query;
+  final Value<String?> photoPath;
+  final Value<String> actorName;
+  final Value<DateTime?> doneAt;
+  final Value<int> rowid;
+  const MissedLookupsCompanion({
+    this.id = const Value.absent(),
+    this.at = const Value.absent(),
+    this.query = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.actorName = const Value.absent(),
+    this.doneAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MissedLookupsCompanion.insert({
+    required String id,
+    this.at = const Value.absent(),
+    this.query = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    required String actorName,
+    this.doneAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       actorName = Value(actorName);
+  static Insertable<MissedLookup> custom({
+    Expression<String>? id,
+    Expression<DateTime>? at,
+    Expression<String>? query,
+    Expression<String>? photoPath,
+    Expression<String>? actorName,
+    Expression<DateTime>? doneAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (at != null) 'at': at,
+      if (query != null) 'query': query,
+      if (photoPath != null) 'photo_path': photoPath,
+      if (actorName != null) 'actor_name': actorName,
+      if (doneAt != null) 'done_at': doneAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MissedLookupsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? at,
+    Value<String?>? query,
+    Value<String?>? photoPath,
+    Value<String>? actorName,
+    Value<DateTime?>? doneAt,
+    Value<int>? rowid,
+  }) {
+    return MissedLookupsCompanion(
+      id: id ?? this.id,
+      at: at ?? this.at,
+      query: query ?? this.query,
+      photoPath: photoPath ?? this.photoPath,
+      actorName: actorName ?? this.actorName,
+      doneAt: doneAt ?? this.doneAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (query.present) {
+      map['query'] = Variable<String>(query.value);
+    }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
+    }
+    if (actorName.present) {
+      map['actor_name'] = Variable<String>(actorName.value);
+    }
+    if (doneAt.present) {
+      map['done_at'] = Variable<DateTime>(doneAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MissedLookupsCompanion(')
+          ..write('id: $id, ')
+          ..write('at: $at, ')
+          ..write('query: $query, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('actorName: $actorName, ')
+          ..write('doneAt: $doneAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncRowsTable extends SyncRows with TableInfo<$SyncRowsTable, SyncRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hashMeta = const VerificationMeta('hash');
+  @override
+  late final GeneratedColumn<String> hash = GeneratedColumn<String>(
+    'hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _seqMeta = const VerificationMeta('seq');
+  @override
+  late final GeneratedColumn<int> seq = GeneratedColumn<int>(
+    'seq',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _baseQtyMeta = const VerificationMeta(
+    'baseQty',
+  );
+  @override
+  late final GeneratedColumn<double> baseQty = GeneratedColumn<double>(
+    'base_qty',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [kind, id, hash, seq, baseQty];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hash')) {
+      context.handle(
+        _hashMeta,
+        hash.isAcceptableOrUnknown(data['hash']!, _hashMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hashMeta);
+    }
+    if (data.containsKey('seq')) {
+      context.handle(
+        _seqMeta,
+        seq.isAcceptableOrUnknown(data['seq']!, _seqMeta),
+      );
+    }
+    if (data.containsKey('base_qty')) {
+      context.handle(
+        _baseQtyMeta,
+        baseQty.isAcceptableOrUnknown(data['base_qty']!, _baseQtyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {kind, id};
+  @override
+  SyncRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncRow(
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      hash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hash'],
+      )!,
+      seq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq'],
+      )!,
+      baseQty: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}base_qty'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncRowsTable createAlias(String alias) {
+    return $SyncRowsTable(attachedDatabase, alias);
+  }
+}
+
+class SyncRow extends DataClass implements Insertable<SyncRow> {
+  final String kind;
+  final String id;
+
+  /// Huella del contenido ya enviado o recibido.
+  final String hash;
+
+  /// Número que le puso la nube.
+  final int seq;
+
+  /// Solo en los lotes: cantidad que tenía. Se envía la diferencia, para que
+  /// dos celulares vendiendo a la vez no se pisen.
+  final double baseQty;
+  const SyncRow({
+    required this.kind,
+    required this.id,
+    required this.hash,
+    required this.seq,
+    required this.baseQty,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['kind'] = Variable<String>(kind);
+    map['id'] = Variable<String>(id);
+    map['hash'] = Variable<String>(hash);
+    map['seq'] = Variable<int>(seq);
+    map['base_qty'] = Variable<double>(baseQty);
+    return map;
+  }
+
+  SyncRowsCompanion toCompanion(bool nullToAbsent) {
+    return SyncRowsCompanion(
+      kind: Value(kind),
+      id: Value(id),
+      hash: Value(hash),
+      seq: Value(seq),
+      baseQty: Value(baseQty),
+    );
+  }
+
+  factory SyncRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncRow(
+      kind: serializer.fromJson<String>(json['kind']),
+      id: serializer.fromJson<String>(json['id']),
+      hash: serializer.fromJson<String>(json['hash']),
+      seq: serializer.fromJson<int>(json['seq']),
+      baseQty: serializer.fromJson<double>(json['baseQty']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'kind': serializer.toJson<String>(kind),
+      'id': serializer.toJson<String>(id),
+      'hash': serializer.toJson<String>(hash),
+      'seq': serializer.toJson<int>(seq),
+      'baseQty': serializer.toJson<double>(baseQty),
+    };
+  }
+
+  SyncRow copyWith({
+    String? kind,
+    String? id,
+    String? hash,
+    int? seq,
+    double? baseQty,
+  }) => SyncRow(
+    kind: kind ?? this.kind,
+    id: id ?? this.id,
+    hash: hash ?? this.hash,
+    seq: seq ?? this.seq,
+    baseQty: baseQty ?? this.baseQty,
+  );
+  SyncRow copyWithCompanion(SyncRowsCompanion data) {
+    return SyncRow(
+      kind: data.kind.present ? data.kind.value : this.kind,
+      id: data.id.present ? data.id.value : this.id,
+      hash: data.hash.present ? data.hash.value : this.hash,
+      seq: data.seq.present ? data.seq.value : this.seq,
+      baseQty: data.baseQty.present ? data.baseQty.value : this.baseQty,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncRow(')
+          ..write('kind: $kind, ')
+          ..write('id: $id, ')
+          ..write('hash: $hash, ')
+          ..write('seq: $seq, ')
+          ..write('baseQty: $baseQty')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(kind, id, hash, seq, baseQty);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncRow &&
+          other.kind == this.kind &&
+          other.id == this.id &&
+          other.hash == this.hash &&
+          other.seq == this.seq &&
+          other.baseQty == this.baseQty);
+}
+
+class SyncRowsCompanion extends UpdateCompanion<SyncRow> {
+  final Value<String> kind;
+  final Value<String> id;
+  final Value<String> hash;
+  final Value<int> seq;
+  final Value<double> baseQty;
+  final Value<int> rowid;
+  const SyncRowsCompanion({
+    this.kind = const Value.absent(),
+    this.id = const Value.absent(),
+    this.hash = const Value.absent(),
+    this.seq = const Value.absent(),
+    this.baseQty = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncRowsCompanion.insert({
+    required String kind,
+    required String id,
+    required String hash,
+    this.seq = const Value.absent(),
+    this.baseQty = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : kind = Value(kind),
+       id = Value(id),
+       hash = Value(hash);
+  static Insertable<SyncRow> custom({
+    Expression<String>? kind,
+    Expression<String>? id,
+    Expression<String>? hash,
+    Expression<int>? seq,
+    Expression<double>? baseQty,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (kind != null) 'kind': kind,
+      if (id != null) 'id': id,
+      if (hash != null) 'hash': hash,
+      if (seq != null) 'seq': seq,
+      if (baseQty != null) 'base_qty': baseQty,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncRowsCompanion copyWith({
+    Value<String>? kind,
+    Value<String>? id,
+    Value<String>? hash,
+    Value<int>? seq,
+    Value<double>? baseQty,
+    Value<int>? rowid,
+  }) {
+    return SyncRowsCompanion(
+      kind: kind ?? this.kind,
+      id: id ?? this.id,
+      hash: hash ?? this.hash,
+      seq: seq ?? this.seq,
+      baseQty: baseQty ?? this.baseQty,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hash.present) {
+      map['hash'] = Variable<String>(hash.value);
+    }
+    if (seq.present) {
+      map['seq'] = Variable<int>(seq.value);
+    }
+    if (baseQty.present) {
+      map['base_qty'] = Variable<double>(baseQty.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncRowsCompanion(')
+          ..write('kind: $kind, ')
+          ..write('id: $id, ')
+          ..write('hash: $hash, ')
+          ..write('seq: $seq, ')
+          ..write('baseQty: $baseQty, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7161,6 +7920,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SalesTable sales = $SalesTable(this);
   late final $SaleItemsTable saleItems = $SaleItemsTable(this);
   late final $StoreSettingsTable storeSettings = $StoreSettingsTable(this);
+  late final $MissedLookupsTable missedLookups = $MissedLookupsTable(this);
+  late final $SyncRowsTable syncRows = $SyncRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7178,6 +7939,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     sales,
     saleItems,
     storeSettings,
+    missedLookups,
+    syncRows,
   ];
 }
 
@@ -12542,6 +13305,435 @@ typedef $$StoreSettingsTableProcessedTableManager =
       StoreSetting,
       PrefetchHooks Function()
     >;
+typedef $$MissedLookupsTableCreateCompanionBuilder =
+    MissedLookupsCompanion Function({
+      required String id,
+      Value<DateTime> at,
+      Value<String?> query,
+      Value<String?> photoPath,
+      required String actorName,
+      Value<DateTime?> doneAt,
+      Value<int> rowid,
+    });
+typedef $$MissedLookupsTableUpdateCompanionBuilder =
+    MissedLookupsCompanion Function({
+      Value<String> id,
+      Value<DateTime> at,
+      Value<String?> query,
+      Value<String?> photoPath,
+      Value<String> actorName,
+      Value<DateTime?> doneAt,
+      Value<int> rowid,
+    });
+
+class $$MissedLookupsTableFilterComposer
+    extends Composer<_$AppDatabase, $MissedLookupsTable> {
+  $$MissedLookupsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get query => $composableBuilder(
+    column: $table.query,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorName => $composableBuilder(
+    column: $table.actorName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get doneAt => $composableBuilder(
+    column: $table.doneAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MissedLookupsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MissedLookupsTable> {
+  $$MissedLookupsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get query => $composableBuilder(
+    column: $table.query,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorName => $composableBuilder(
+    column: $table.actorName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get doneAt => $composableBuilder(
+    column: $table.doneAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MissedLookupsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MissedLookupsTable> {
+  $$MissedLookupsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get query =>
+      $composableBuilder(column: $table.query, builder: (column) => column);
+
+  GeneratedColumn<String> get photoPath =>
+      $composableBuilder(column: $table.photoPath, builder: (column) => column);
+
+  GeneratedColumn<String> get actorName =>
+      $composableBuilder(column: $table.actorName, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get doneAt =>
+      $composableBuilder(column: $table.doneAt, builder: (column) => column);
+}
+
+class $$MissedLookupsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MissedLookupsTable,
+          MissedLookup,
+          $$MissedLookupsTableFilterComposer,
+          $$MissedLookupsTableOrderingComposer,
+          $$MissedLookupsTableAnnotationComposer,
+          $$MissedLookupsTableCreateCompanionBuilder,
+          $$MissedLookupsTableUpdateCompanionBuilder,
+          (
+            MissedLookup,
+            BaseReferences<_$AppDatabase, $MissedLookupsTable, MissedLookup>,
+          ),
+          MissedLookup,
+          PrefetchHooks Function()
+        > {
+  $$MissedLookupsTableTableManager(_$AppDatabase db, $MissedLookupsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MissedLookupsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MissedLookupsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MissedLookupsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> at = const Value.absent(),
+                Value<String?> query = const Value.absent(),
+                Value<String?> photoPath = const Value.absent(),
+                Value<String> actorName = const Value.absent(),
+                Value<DateTime?> doneAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MissedLookupsCompanion(
+                id: id,
+                at: at,
+                query: query,
+                photoPath: photoPath,
+                actorName: actorName,
+                doneAt: doneAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<DateTime> at = const Value.absent(),
+                Value<String?> query = const Value.absent(),
+                Value<String?> photoPath = const Value.absent(),
+                required String actorName,
+                Value<DateTime?> doneAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MissedLookupsCompanion.insert(
+                id: id,
+                at: at,
+                query: query,
+                photoPath: photoPath,
+                actorName: actorName,
+                doneAt: doneAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MissedLookupsTable, MissedLookup>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MissedLookupsTable,
+                    MissedLookup
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MissedLookupsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MissedLookupsTable,
+      MissedLookup,
+      $$MissedLookupsTableFilterComposer,
+      $$MissedLookupsTableOrderingComposer,
+      $$MissedLookupsTableAnnotationComposer,
+      $$MissedLookupsTableCreateCompanionBuilder,
+      $$MissedLookupsTableUpdateCompanionBuilder,
+      (
+        MissedLookup,
+        BaseReferences<_$AppDatabase, $MissedLookupsTable, MissedLookup>,
+      ),
+      MissedLookup,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncRowsTableCreateCompanionBuilder = SyncRowsCompanion Function({
+  required String kind,
+  required String id,
+  required String hash,
+  Value<int> seq,
+  Value<double> baseQty,
+  Value<int> rowid,
+});
+typedef $$SyncRowsTableUpdateCompanionBuilder = SyncRowsCompanion Function({
+  Value<String> kind,
+  Value<String> id,
+  Value<String> hash,
+  Value<int> seq,
+  Value<double> baseQty,
+  Value<int> rowid,
+});
+
+class $$SyncRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncRowsTable> {
+  $$SyncRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hash => $composableBuilder(
+    column: $table.hash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get baseQty => $composableBuilder(
+    column: $table.baseQty,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncRowsTable> {
+  $$SyncRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hash => $composableBuilder(
+    column: $table.hash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get baseQty => $composableBuilder(
+    column: $table.baseQty,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncRowsTable> {
+  $$SyncRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hash =>
+      $composableBuilder(column: $table.hash, builder: (column) => column);
+
+  GeneratedColumn<int> get seq =>
+      $composableBuilder(column: $table.seq, builder: (column) => column);
+
+  GeneratedColumn<double> get baseQty =>
+      $composableBuilder(column: $table.baseQty, builder: (column) => column);
+}
+
+class $$SyncRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncRowsTable,
+          SyncRow,
+          $$SyncRowsTableFilterComposer,
+          $$SyncRowsTableOrderingComposer,
+          $$SyncRowsTableAnnotationComposer,
+          $$SyncRowsTableCreateCompanionBuilder,
+          $$SyncRowsTableUpdateCompanionBuilder,
+          (SyncRow, BaseReferences<_$AppDatabase, $SyncRowsTable, SyncRow>),
+          SyncRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncRowsTableTableManager(_$AppDatabase db, $SyncRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> kind = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> hash = const Value.absent(),
+                Value<int> seq = const Value.absent(),
+                Value<double> baseQty = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncRowsCompanion(
+                kind: kind,
+                id: id,
+                hash: hash,
+                seq: seq,
+                baseQty: baseQty,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String kind,
+                required String id,
+                required String hash,
+                Value<int> seq = const Value.absent(),
+                Value<double> baseQty = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncRowsCompanion.insert(
+                kind: kind,
+                id: id,
+                hash: hash,
+                seq: seq,
+                baseQty: baseQty,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncRowsTable, SyncRow>(table),
+                  BaseReferences<_$AppDatabase, $SyncRowsTable, SyncRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncRowsTable,
+      SyncRow,
+      $$SyncRowsTableFilterComposer,
+      $$SyncRowsTableOrderingComposer,
+      $$SyncRowsTableAnnotationComposer,
+      $$SyncRowsTableCreateCompanionBuilder,
+      $$SyncRowsTableUpdateCompanionBuilder,
+      (SyncRow, BaseReferences<_$AppDatabase, $SyncRowsTable, SyncRow>),
+      SyncRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12570,4 +13762,8 @@ class $AppDatabaseManager {
       $$SaleItemsTableTableManager(_db, _db.saleItems);
   $$StoreSettingsTableTableManager get storeSettings =>
       $$StoreSettingsTableTableManager(_db, _db.storeSettings);
+  $$MissedLookupsTableTableManager get missedLookups =>
+      $$MissedLookupsTableTableManager(_db, _db.missedLookups);
+  $$SyncRowsTableTableManager get syncRows =>
+      $$SyncRowsTableTableManager(_db, _db.syncRows);
 }

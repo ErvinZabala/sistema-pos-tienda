@@ -324,8 +324,9 @@ int _positive(Object? v) => (v as int) > 0 ? v : throw const FormatException();
 /// la carpeta de fotos ("../../algo").
 String _photoName(Object? v) {
   final s = v as String;
-  if (!RegExp(r'^[A-Za-z0-9_-]{1,80}\.(jpg|jpeg|png|webp)$').hasMatch(s)) {
-    throw const FormatException();
-  }
+  if (!isPhotoName(s)) throw const FormatException();
   return s;
 }
+
+bool isPhotoName(String s) =>
+    RegExp(r'^[A-Za-z0-9_-]{1,80}\.(jpg|jpeg|png|webp)$').hasMatch(s);

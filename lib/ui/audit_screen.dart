@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../core/money.dart';
 import '../data/db/database.dart';
 import '../data/providers.dart';
+import '../data/worker_mode.dart';
 import 'widgets/product_widgets.dart';
 import 'widgets/section_style.dart';
 
@@ -23,11 +24,20 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filter = (period: _period, kind: _kind, actorId: _actorId);
+    final actor = ref.watch(actorProvider);
+    final all = actor.canCustomize;
+    final filter = (
+      period: _period,
+      kind: _kind,
+      // El encargado ve y deshace lo suyo.
+      actorId: all ? _actorId : actor.id,
+    );
     final entries = ref.watch(auditProvider(filter));
     final actors = ref.watch(auditActorsProvider).value ?? const [];
     return Scaffold(
-      appBar: AppBar(title: const Text('Registro de movimientos')),
+      appBar: AppBar(
+        title: Text(all ? 'Registro de movimientos' : 'Mis cambios'),
+      ),
       body: Column(
         children: [
           _ChipsRow<AuditPeriod>(
@@ -56,7 +66,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
             },
             onChanged: (k) => setState(() => _kind = k),
           ),
-          if (actors.length > 1)
+          if (all && actors.length > 1)
             _ChipsRow<String?>(
               values: [null, ...actors.map((a) => a.id)],
               selected: _actorId,

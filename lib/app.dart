@@ -3,14 +3,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/theme.dart';
+import 'data/account.dart';
+import 'data/backup.dart';
 import 'data/opened_file.dart';
 import 'data/worker_mode.dart';
+import 'ui/account_screens.dart';
 import 'ui/alerts_screen.dart';
 import 'ui/audit_screen.dart';
+import 'ui/backup_screen.dart';
 import 'ui/charge_screen.dart';
 import 'ui/customize_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/identify_screen.dart';
+import 'ui/menu_screen.dart';
+import 'ui/missing_screen.dart';
+import 'ui/prices_screen.dart';
 import 'ui/product_detail_screen.dart';
 import 'ui/product_form_screen.dart';
 import 'ui/receive_screen.dart';
@@ -29,17 +36,24 @@ import 'ui/worker_screens.dart';
 
 /// Pantallas que un trabajador no puede abrir sin el PIN.
 final _editorOnly = RegExp(
-  r'^/(audit|sales|suppliers|customize|send|receive|trash|worker)(/|$)'
+  r'^/(audit|sales|suppliers|customize|send|receive|trash|worker|prices'
+  r'|missing|backup)(/|$)'
   r'|^/product/new$|^/product/[^/]+/(edit|stock-in|stock-adjust)$',
 );
 
+/// Solo para una cuenta principal.
+final _ownerOnly = RegExp(r'^/(customize|members)(/|$)');
+
 final router = GoRouter(
   redirect: (context, state) {
-    final canEdit = ProviderScope.containerOf(
+    final actor = ProviderScope.containerOf(
       context,
       listen: false,
-    ).read(canEditProvider);
-    return !canEdit && _editorOnly.hasMatch(state.uri.path) ? '/' : null;
+    ).read(actorProvider);
+    final path = state.uri.path;
+    if (!actor.canEdit && _editorOnly.hasMatch(path)) return '/';
+    if (!actor.canCustomize && _ownerOnly.hasMatch(path)) return '/';
+    return null;
   },
   routes: [
     GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
@@ -72,8 +86,21 @@ final router = GoRouter(
     ),
     GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
     GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersScreen()),
+    GoRoute(path: '/menu', builder: (_, _) => const MenuScreen()),
+    GoRoute(path: '/prices', builder: (_, _) => const PricesScreen()),
+    GoRoute(path: '/missing', builder: (_, _) => const MissingScreen()),
+    GoRoute(
+      path: '/backup',
+      builder: (_, s) => BackupScreen(path: s.extra as String?),
+    ),
     GoRoute(path: '/unlock', builder: (_, _) => const UnlockScreen()),
     GoRoute(path: '/worker', builder: (_, _) => const WorkerModeScreen()),
+    GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
+    GoRoute(
+      path: '/account/create',
+      builder: (_, _) => const CreateStoreScreen(),
+    ),
+    GoRoute(path: '/account/sign-in', builder: (_, _) => const SignInScreen()),
     GoRoute(path: '/customize', builder: (_, _) => const CustomizeScreen()),
     GoRoute(path: '/send', builder: (_, _) => const SendScreen()),
     GoRoute(
@@ -92,6 +119,8 @@ final router = GoRouter(
         initialSectionId: s.uri.queryParameters['section'],
         initialBarcode: s.uri.queryParameters['barcode'],
         initialPhoto: s.uri.queryParameters['photo'],
+        initialName: s.uri.queryParameters['name'],
+        missedId: s.uri.queryParameters['missed'],
         likeProductId: s.uri.queryParameters['like'],
       ),
     ),
@@ -140,11 +169,12 @@ class _AppState extends ConsumerState<App> {
   }
 
   Future<void> _receive(String path) async {
-    if (!ref.read(canEditProvider)) {
-      final ok = await router.push<bool>('/unlock');
-      if (ok != true) return;
-    }
-    router.push('/receive', extra: path);
+    if (ref.read(canUnlockProvider)) await router.push<bool>('/unlock');
+    if (!ref.read(canEditProvider)) return;
+    router.push(
+      await Backup.isBackup(path) ? '/backup' : '/receive',
+      extra: path,
+    );
   }
 
   @override
@@ -181,6 +211,10 @@ class _AppState extends ConsumerState<App> {
 
   @override
   Widget build(BuildContext context) {
+    // Cerró sesión o le quitaron la cuenta: no se ve nada hasta entrar.
+    final locked = ref.watch(
+      accountProvider.select((a) => a?.signedOut ?? false),
+    );
     return MaterialApp.router(
       title: kAppName,
       debugShowCheckedModeBanner: false,
@@ -194,7 +228,18 @@ class _AppState extends ConsumerState<App> {
       // botones flotantes y hojas inferiores.
       builder: (context, child) => ColoredBox(
         color: Theme.of(context).colorScheme.surface,
-        child: SafeArea(top: false, left: false, right: false, child: child!),
+        child: SafeArea(
+          top: false,
+          left: false,
+          right: false,
+          child: Stack(
+            children: [
+              // Se conserva por debajo, sin poder verse ni tocarse.
+              Offstage(offstage: locked, child: child),
+              if (locked) const LockScreen(),
+            ],
+          ),
+        ),
       ),
     );
   }

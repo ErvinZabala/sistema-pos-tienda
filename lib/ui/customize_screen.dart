@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
+import '../data/account.dart';
+import '../data/cloud.dart';
 import '../data/db/database.dart';
 import '../data/providers.dart';
 import 'widgets/product_widgets.dart';
@@ -30,11 +32,13 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
-      await ref.read(dbProvider).setStoreName(_name.text);
+      await ref.read(accountProvider.notifier).renameStore(_name.text);
       if (!mounted) return;
       showSnack(context, 'Nombre guardado');
       context.pop();
     } on DbValidationException catch (e) {
+      if (mounted) showSnack(context, e.message, error: true);
+    } on CloudException catch (e) {
       if (mounted) showSnack(context, e.message, error: true);
     } finally {
       if (mounted) setState(() => _saving = false);

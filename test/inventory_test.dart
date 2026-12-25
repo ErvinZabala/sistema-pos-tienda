@@ -245,7 +245,10 @@ void main() {
     d = AppDatabase(NativeDatabase(file));
     expect((await d.productById(id))!.stock, 12.5);
     expect((await d.productById(id))!.tracksStock, isTrue);
-    await d.setStoreName('  Doña   Rosa ');
+    await d.saveSetting(
+      AppDatabase.storeNameKey,
+      d.checkStoreName('  Doña   Rosa '),
+    );
     expect(await d.watchStoreName().first, 'Doña Rosa');
     expect((await d.watchLots(id).first).single.lot.remainingQty, 12.5);
     await d.removeStock(productId: id, qty: 2.5, reason: 'Otro');

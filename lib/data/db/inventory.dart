@@ -155,7 +155,7 @@ extension InventoryOps on AppDatabase {
   // ───────────────────────── Entradas y salidas ─────────────────────────
 
   /// Vuelve a calcular el stock del producto sumando sus lotes.
-  Future<double> _refreshStock(String productId) async {
+  Future<double> refreshStock(String productId) async {
     final sum = stockLots.remainingQty.sum();
     final total =
         await (selectOnly(stockLots)
@@ -173,9 +173,9 @@ extension InventoryOps on AppDatabase {
             .getSingleOrNull();
     await (update(products)..where((p) => p.id.equals(productId))).write(
       ProductsCompanion(
+        // Sin tocar updatedAt: vender no es cambiar la ficha.
         stock: Value(stock),
         tracksStock: Value(anyLot != null),
-        updatedAt: Value(DateTime.now()),
       ),
     );
     return stock;
@@ -216,7 +216,7 @@ extension InventoryOps on AppDatabase {
         totalCostCents: Value(totalCostCents),
       ),
     );
-    final stock = await _refreshStock(productId);
+    final stock = await refreshStock(productId);
     final supplier = supplierId == null ? null : await supplierById(supplierId);
     await writeAudit(
       action: AuditAction.stockIn,
@@ -262,7 +262,7 @@ extension InventoryOps on AppDatabase {
     }
 
     final parts = await _takeFrom(lots, q);
-    final stock = await _refreshStock(productId);
+    final stock = await refreshStock(productId);
     await writeAudit(
       action: AuditAction.stockOut,
       entityType: 'stock',
@@ -303,7 +303,7 @@ extension InventoryOps on AppDatabase {
       ..orderBy([for (final o in _useOrder) (_) => o]);
     final lots = await query.get();
     final parts = await _takeFrom(lots, q);
-    await _refreshStock(productId);
+    await refreshStock(productId);
 
     final byId = {for (final l in lots) l.id: l};
     var taken = 0.0, cost = 0.0;
@@ -334,7 +334,7 @@ extension InventoryOps on AppDatabase {
         lot.remainingQty + (part['qty'] as num).toDouble(),
       );
     }
-    await _refreshStock(productId);
+    await refreshStock(productId);
   }
 
   /// Conteo: deja el stock en lo que realmente hay en el estante.
@@ -430,7 +430,7 @@ extension InventoryOps on AppDatabase {
     } else {
       await returnToLots(e.entityId, after['parts'] as List);
     }
-    final stock = await _refreshStock(e.entityId);
+    final stock = await refreshStock(e.entityId);
     return ({'stock': p.stock}, {'stock': stock});
   }
 
