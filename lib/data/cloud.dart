@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/cloud_config.dart';
@@ -26,7 +29,18 @@ typedef CloudAccount = ({
   String role,
   String storeId,
   String storeName,
+
+  /// Último cambio de la tienda; 0 si todavía no se compartió nada.
+  int lastSeq,
 });
+
+/// Una cuenta de la tienda.
+typedef CloudMember = ({String id, String name, String role, bool active});
+
+/// Un código que todavía nadie usó.
+typedef CloudInvite = ({String code, String name, String role});
+
+typedef CloudPage = ({List<Map<String, dynamic>> rows, int last, bool more});
 
 /// Lo que la app le pide a la nube. Separado para probar sin internet.
 abstract class Cloud {
@@ -44,6 +58,25 @@ abstract class Cloud {
 
   /// Null: esa cuenta no tiene tienda o se la quitaron.
   Future<CloudAccount?> myAccount();
+
+  /// Entrar a una tienda con el código que dio su cuenta principal.
+  Future<void> joinStore(String code);
+  Future<List<CloudMember>> members();
+  Future<List<CloudInvite>> invites();
+  Future<String> createInvite(String name, String role);
+  Future<void> cancelInvite(String code);
+  Future<void> setMember(CloudMember m);
+
+  /// Envía cambios. [batch] repetido no se aplica dos veces.
+  Future<List<Map<String, dynamic>>> push(
+    String batch,
+    List<Map<String, dynamic>> changes,
+  );
+  Future<CloudPage> pull(int after);
+  Future<void> uploadPhoto(String storeId, String name, File file);
+
+  /// Null si todavía nadie la subió.
+  Future<Uint8List?> downloadPhoto(String storeId, String name);
 }
 
 class SupabaseCloud implements Cloud {
@@ -114,8 +147,128 @@ class SupabaseCloud implements Cloud {
       role: r['role'] as String,
       storeId: r['store_id'] as String,
       storeName: r['store_name'] as String,
+      lastSeq: r['last_seq'] as int,
     );
   }
+
+  @override
+  Future<void> joinStore(String code) =>
+      _guard(() => _db.rpc<void>('join_store', params: {'invite_code': code}));
+
+  @override
+  Future<List<CloudMember>> members() async => [
+    for (final r in await _guard(
+      () => _db
+          .from('members')
+          .select('id, name, role, active')
+          .eq('active', true)
+          .order('created_at'),
+    ))
+      (
+        id: r['id'] as String,
+        name: r['name'] as String,
+        role: r['role'] as String,
+        active: r['active'] as bool,
+      ),
+  ];
+
+  @override
+  Future<List<CloudInvite>> invites() async => [
+    for (final r in await _guard(
+      () => _db.from('invites').select('code, name, role').order('expires_at'),
+    ))
+      (
+        code: r['code'] as String,
+        name: r['name'] as String,
+        role: r['role'] as String,
+      ),
+  ];
+
+  @override
+  Future<String> createInvite(String name, String role) => _guard(
+    () => _db.rpc<String>(
+      'create_invite',
+      params: {'new_name': name, 'new_role': role},
+    ),
+  );
+
+  @override
+  Future<void> cancelInvite(String code) =>
+      _guard(() => _db.rpc<void>('cancel_invite', params: {'old_code': code}));
+
+  @override
+  Future<void> setMember(CloudMember m) => _guard(
+    () => _db.rpc<void>(
+      'set_member',
+      params: {
+        'member': m.id,
+        'new_name': m.name,
+        'new_role': m.role,
+        'new_active': m.active,
+      },
+    ),
+  );
+
+  @override
+  Future<List<Map<String, dynamic>>> push(
+    String batch,
+    List<Map<String, dynamic>> changes,
+  ) async => [
+    for (final r in await _guard(
+      () => _db.rpc<List<dynamic>>(
+        'push_changes',
+        params: {'batch': batch, 'changes': changes},
+      ),
+    ))
+      r as Map<String, dynamic>,
+  ];
+
+  @override
+  Future<CloudPage> pull(int after) async {
+    final r = await _guard(
+      () => _db.rpc<Map<String, dynamic>>(
+        'pull_changes',
+        params: {'after': after},
+      ),
+    );
+    return (
+      rows: (r['rows'] as List).cast<Map<String, dynamic>>(),
+      last: r['last'] as int,
+      more: r['more'] as bool,
+    );
+  }
+
+  @override
+  Future<void> uploadPhoto(String storeId, String name, File file) =>
+      _guard(() async {
+        final type = name.endsWith('.png')
+            ? 'image/png'
+            : name.endsWith('.webp')
+            ? 'image/webp'
+            : 'image/jpeg';
+        try {
+          await _db.storage
+              .from('fotos')
+              .upload(
+                '$storeId/$name',
+                file,
+                fileOptions: FileOptions(contentType: type),
+              );
+        } on StorageException catch (e) {
+          // Ya estaba: otro intento la había subido.
+          if (e.statusCode != '409') rethrow;
+        }
+      });
+
+  @override
+  Future<Uint8List?> downloadPhoto(String storeId, String name) =>
+      _guard(() async {
+        try {
+          return await _db.storage.from('fotos').download('$storeId/$name');
+        } on StorageException {
+          return null;
+        }
+      });
 
   /// Traduce los errores de Supabase a algo que se entienda.
   Future<T> _guard<T>(Future<T> Function() call) async {
@@ -143,11 +296,15 @@ class SupabaseCloud implements Cloud {
         _ => CloudException('No se pudo entrar: ${e.message}'),
       };
     } on PostgrestException catch (e) {
-      throw CloudException(
-        e.code == '42501'
-            ? 'Su cuenta no tiene permiso para hacer eso.'
-            : 'La nube respondió con un error: ${e.message}',
-      );
+      throw CloudException(switch (e.code) {
+        '42501' => 'Su cuenta no tiene permiso para hacer eso.',
+        // Mensajes escritos para la persona en supabase/mi_tienda.sql.
+        'P0001' => e.message,
+        'PGRST202' => 'Falta ejecutar mi_tienda.sql en Supabase.',
+        _ => 'La nube respondió con un error: ${e.message}',
+      });
+    } on StorageException catch (e) {
+      throw CloudException('No se pudo guardar una foto: ${e.message}');
     } on CloudException {
       rethrow;
     } catch (_) {

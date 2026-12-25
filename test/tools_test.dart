@@ -287,7 +287,10 @@ void main() {
     await tap(find.text('Falta registrar 1 producto'));
     await tap(find.text('Fanta'));
     expect(find.widgetWithText(TextFormField, 'Fanta'), findsOneWidget);
-    await t.enterText(find.widgetWithText(TextFormField, 'Precio de venta *'), '9');
+    await t.enterText(
+      find.widgetWithText(TextFormField, 'Precio de venta *'),
+      '9',
+    );
     await tap(find.text('Guardar').last);
     await t.runAsync(() async {
       expect(await db.watchMissed().first, isEmpty);

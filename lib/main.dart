@@ -7,6 +7,7 @@ import 'core/cloud_config.dart';
 import 'data/account.dart';
 import 'data/cloud.dart';
 import 'data/photo_storage.dart';
+import 'data/sync.dart';
 import 'data/update_check.dart';
 import 'data/worker_mode.dart';
 
@@ -22,6 +23,6 @@ Future<void> main() async {
   await account.load();
   await container.read(workerModeProvider.notifier).load();
   runApp(UncontrolledProviderScope(container: container, child: const App()));
-  account.refresh().ignore();
+  container.read(syncProvider.notifier).start().ignore();
   container.read(updateProvider.notifier).check().ignore();
 }

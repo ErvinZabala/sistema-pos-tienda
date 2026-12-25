@@ -6,6 +6,7 @@ import 'core/theme.dart';
 import 'data/account.dart';
 import 'data/backup.dart';
 import 'data/opened_file.dart';
+import 'data/sync.dart';
 import 'data/worker_mode.dart';
 import 'ui/account_screens.dart';
 import 'ui/alerts_screen.dart';
@@ -15,6 +16,7 @@ import 'ui/charge_screen.dart';
 import 'ui/customize_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/identify_screen.dart';
+import 'ui/members_screen.dart';
 import 'ui/menu_screen.dart';
 import 'ui/missing_screen.dart';
 import 'ui/prices_screen.dart';
@@ -100,6 +102,8 @@ final router = GoRouter(
       path: '/account/create',
       builder: (_, _) => const CreateStoreScreen(),
     ),
+    GoRoute(path: '/account/join', builder: (_, _) => const JoinStoreScreen()),
+    GoRoute(path: '/members', builder: (_, _) => const MembersScreen()),
     GoRoute(path: '/account/sign-in', builder: (_, _) => const SignInScreen()),
     GoRoute(path: '/customize', builder: (_, _) => const CustomizeScreen()),
     GoRoute(path: '/send', builder: (_, _) => const SendScreen()),
@@ -182,8 +186,12 @@ class _AppState extends ConsumerState<App> {
     super.initState();
     final worker = ref.read(workerModeProvider.notifier);
     _life = AppLifecycleListener(
-      onPause: worker.left,
+      onPause: () {
+        worker.left();
+        ref.read(syncProvider.notifier).stop();
+      },
       onResume: () {
+        ref.read(syncProvider.notifier).start().ignore();
         if (!worker.cameBack()) return;
         // Cierra también formularios y avisos que quedaron abiertos encima.
         router.routerDelegate.navigatorKey.currentState?.popUntil(

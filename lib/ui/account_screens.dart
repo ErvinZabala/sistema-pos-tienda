@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
@@ -7,6 +8,8 @@ import '../data/account.dart';
 import '../data/cloud.dart';
 import '../data/db/database.dart';
 import '../data/providers.dart';
+import '../data/sync.dart';
+import 'audit_screen.dart' show dayLabel;
 import 'widgets/product_widgets.dart';
 
 /// Mi cuenta: crear la tienda, entrar o ver con quién se entró.
@@ -79,6 +82,17 @@ class AccountScreen extends ConsumerWidget {
                         Icons.login,
                         color: theme.colorScheme.primary,
                       ),
+                      title: const Text('Me invitaron'),
+                      subtitle: const Text('Tengo un código de la tienda'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/account/join'),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: Icon(
+                        Icons.person_outline,
+                        color: theme.colorScheme.primary,
+                      ),
                       title: const Text('Ya tengo cuenta'),
                       subtitle: const Text('Entrar con correo y contraseña'),
                       trailing: const Icon(Icons.chevron_right),
@@ -105,6 +119,8 @@ class AccountScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                const _SyncCard(),
                 const SizedBox(height: 20),
                 OutlinedButton.icon(
                   onPressed: () => _signOut(context, ref),
@@ -113,6 +129,44 @@ class AccountScreen extends ConsumerWidget {
                 ),
               ],
       ),
+    );
+  }
+}
+
+/// Cómo va lo compartido con los demás celulares.
+class _SyncCard extends ConsumerWidget {
+  const _SyncCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(syncProvider);
+    final last = s.last;
+    return SoftCard(
+      children: [
+        ListTile(
+          leading: Icon(
+            s.error != null ? Icons.cloud_off_outlined : Icons.cloud_outlined,
+          ),
+          title: Text(
+            s.running
+                ? 'Actualizando…'
+                : last == null
+                ? 'Todavía no se actualizó'
+                : 'Actualizado: ${dayLabel(last)}, '
+                      '${DateFormat.Hm('es').format(last)}',
+          ),
+          subtitle: Text(
+            s.error ?? 'Los demás celulares reciben los cambios solos.',
+          ),
+          trailing: IconButton(
+            tooltip: 'Actualizar ahora',
+            onPressed: s.running
+                ? null
+                : () => ref.read(syncProvider.notifier).sync(),
+            icon: const Icon(Icons.refresh),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -168,6 +222,7 @@ class _CreateStoreScreenState extends ConsumerState<CreateStoreScreen>
           ),
     );
     if (!ok || !mounted) return;
+    ref.read(syncProvider.notifier).sync().ignore();
     showSnack(context, 'Su tienda ya está creada');
     context.go('/');
   }
@@ -241,8 +296,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with _Submit {
           .read(accountProvider.notifier)
           .signIn(_email.text.trim(), _password.text),
     );
+    if (!ok || !mounted) return;
+    ref.read(syncProvider.notifier).sync().ignore();
     // Bloqueada: al entrar, la app quita sola esta pantalla.
-    if (ok && mounted && !widget.locked) context.go('/');
+    if (!widget.locked) context.go('/');
   }
 
   @override
@@ -257,6 +314,77 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with _Submit {
   );
 }
 
+/// Entrar por primera vez con el código que dio la cuenta principal.
+class JoinStoreScreen extends ConsumerStatefulWidget {
+  const JoinStoreScreen({super.key});
+
+  @override
+  ConsumerState<JoinStoreScreen> createState() => _JoinStoreScreenState();
+}
+
+class _JoinStoreScreenState extends ConsumerState<JoinStoreScreen>
+    with _Submit {
+  final _form = GlobalKey<FormState>();
+  final _code = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _code.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _join() async {
+    if (!_form.currentState!.validate()) return;
+    final ok = await submit(
+      () => ref
+          .read(accountProvider.notifier)
+          .joinStore(
+            code: _code.text,
+            email: _email.text.trim(),
+            password: _password.text,
+          ),
+    );
+    if (!ok || !mounted) return;
+    ref.read(syncProvider.notifier).sync().ignore();
+    showSnack(context, 'Listo. Los productos llegarán en un momento');
+    context.go('/');
+  }
+
+  @override
+  Widget build(BuildContext context) => _FormPage(
+    title: 'Me invitaron',
+    busy: busy,
+    busyMessage: 'Entrando a la tienda…',
+    formKey: _form,
+    action: 'Entrar',
+    onAction: _join,
+    children: [
+      TextFormField(
+        controller: _code,
+        textCapitalization: TextCapitalization.characters,
+        textInputAction: TextInputAction.next,
+        decoration: const InputDecoration(
+          labelText: 'Código',
+          hintText: 'XXXXX-XXXXX',
+        ),
+        validator: _required('Escriba el código que le dieron'),
+      ),
+      _EmailField(_email),
+      _PasswordField(
+        _password,
+        isNew: true,
+        helper:
+            'Elija una suya, de 8 letras o números o más. Anótela en un lugar '
+            'seguro.',
+      ),
+    ],
+  );
+}
+
 /// Envía un formulario: bloquea mientras espera y muestra el error.
 mixin _Submit<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   bool busy = false;
@@ -268,6 +396,14 @@ mixin _Submit<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     try {
       await action();
       return true;
+    } on ReplaceShopNeeded {
+      if (!mounted) return false;
+      if (await _confirmReplace() == true) {
+        busy = false;
+        return submit(ref.read(accountProvider.notifier).replaceShop);
+      }
+      await ref.read(accountProvider.notifier).cancelReplace();
+      return false;
     } on CloudException catch (e) {
       if (mounted) showSnack(context, e.message, error: true);
       return false;
@@ -275,6 +411,28 @@ mixin _Submit<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       if (mounted) setState(() => busy = false);
     }
   }
+
+  Future<bool?> _confirmReplace() => showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Este celular ya tiene productos'),
+      content: const Text(
+        'Al entrar se BORRAN de este celular sus productos, stock y ventas, y '
+        'se ponen los de la tienda. No se puede deshacer.\n\n'
+        'Si quiere conservarlos, cancele y haga antes una copia de seguridad.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: const Text('Borrar y entrar'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _FormPage extends StatelessWidget {

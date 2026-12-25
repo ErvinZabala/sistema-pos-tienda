@@ -61,3 +61,7 @@ android/.kotlin/
 # Imágenes para revisar el diseño
 test/shots/
 test/failures/
+
+# Nube de prueba
+tool/nube_prueba/node_modules/
+tool/nube_prueba/package-lock.json

@@ -10,7 +10,7 @@ import 'package:sistema_pos_tienda/data/db/database.dart';
 import 'package:sistema_pos_tienda/data/providers.dart';
 
 /// Una nube de mentira, con las mismas reglas que supabase/01_cuentas.sql.
-class FakeCloud implements Cloud {
+class FakeCloud extends Fake implements Cloud {
   final users = <String, String>{};
   final accounts = <String, CloudAccount>{};
   String? current;
@@ -59,6 +59,7 @@ class FakeCloud implements Cloud {
         role: 'owner',
         storeId: 's-$current',
         storeName: storeName,
+        lastSeq: 0,
       ),
     );
   }
@@ -71,6 +72,7 @@ class FakeCloud implements Cloud {
       role: role ?? a.role,
       storeId: a.storeId,
       storeName: storeName ?? a.storeName,
+      lastSeq: 0,
     );
   }
 
@@ -85,6 +87,19 @@ class FakeCloud implements Cloud {
     _net();
     return accounts[current];
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> push(
+    String batch,
+    List<Map<String, dynamic>> changes,
+  ) async => [
+    for (final c in changes)
+      {'kind': c['kind'], 'id': c['id'], 'ok': true, 'seq': 1, 'qty': null},
+  ];
+
+  @override
+  Future<CloudPage> pull(int after) async =>
+      (rows: <Map<String, dynamic>>[], last: 1, more: false);
 }
 
 void main() {

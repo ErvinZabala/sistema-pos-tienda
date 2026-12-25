@@ -11,13 +11,22 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sistema_pos_tienda/app.dart';
 import 'package:sistema_pos_tienda/core/theme.dart';
+import 'package:sistema_pos_tienda/data/account.dart';
+import 'package:sistema_pos_tienda/data/cloud.dart';
 import 'package:sistema_pos_tienda/data/db/database.dart';
+import 'package:sistema_pos_tienda/data/db/prices.dart';
 import 'package:sistema_pos_tienda/data/providers.dart';
 import 'package:sistema_pos_tienda/data/transfer_file.dart';
 import 'package:sistema_pos_tienda/data/worker_mode.dart';
+import 'package:sistema_pos_tienda/ui/account_screens.dart';
 import 'package:sistema_pos_tienda/ui/audit_screen.dart';
+import 'package:sistema_pos_tienda/ui/backup_screen.dart';
 import 'package:sistema_pos_tienda/ui/customize_screen.dart';
 import 'package:sistema_pos_tienda/ui/identify_screen.dart';
+import 'package:sistema_pos_tienda/ui/members_screen.dart';
+import 'package:sistema_pos_tienda/ui/menu_screen.dart';
+import 'package:sistema_pos_tienda/ui/missing_screen.dart';
+import 'package:sistema_pos_tienda/ui/prices_screen.dart';
 import 'package:sistema_pos_tienda/ui/product_detail_screen.dart';
 import 'package:sistema_pos_tienda/ui/receive_screen.dart';
 import 'package:sistema_pos_tienda/ui/section_form.dart';
@@ -44,6 +53,21 @@ Future<void> _fonts() async {
     );
   }
   await roboto.load();
+}
+
+class _ShotCloud extends Fake implements Cloud {
+  @override
+  bool get hasSession => true;
+  @override
+  Future<List<CloudMember>> members() async => [
+    (id: '1', name: 'Rosa', role: 'owner', active: true),
+    (id: '2', name: 'Luis', role: 'manager', active: true),
+    (id: '3', name: 'Ana', role: 'helper', active: true),
+  ];
+  @override
+  Future<List<CloudInvite>> invites() async => [
+    (code: '7F3A29BC41', name: 'Eva', role: 'helper'),
+  ];
 }
 
 void main() {
@@ -215,8 +239,53 @@ void main() {
     );
     await settle();
     await shot('13_ficha_trabajador');
+    // Con cuenta, contra una nube de mentira.
+    await tester.runAsync(() async {
+      await db.deleteSetting('worker_mode');
+      await db.reportMissing(query: 'Sprite 2 L');
+      await db.saveSetting(
+        'account',
+        const Account(
+          memberId: '1',
+          name: 'Rosa',
+          role: 'owner',
+          storeId: 's',
+        ).toJson(),
+      );
+    });
+    final c2 = ProviderContainer(
+      overrides: [
+        dbProvider.overrideWithValue(db),
+        cloudProvider.overrideWithValue(_ShotCloud()),
+      ],
+    );
+    await tester.runAsync(() => c2.read(accountProvider.notifier).load());
+    for (final (name, w) in const [
+      ('14_menu', MenuScreen()),
+      ('15_precios', PricesScreen()),
+      ('16_falta', MissingScreen()),
+      ('17_copia', BackupScreen()),
+      ('18_cuentas', MembersScreen()),
+      ('19_mi_cuenta', AccountScreen()),
+      ('20_me_invitaron', JoinStoreScreen()),
+    ]) {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          key: ValueKey(name),
+          container: c2,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildTheme(),
+            home: w,
+          ),
+        ),
+      );
+      await settle();
+      await shot(name);
+    }
     await tester.pumpWidget(const SizedBox());
     c.dispose();
+    c2.dispose();
     await tester.pump(const Duration(seconds: 5));
     await tester.runAsync(db.close);
   });

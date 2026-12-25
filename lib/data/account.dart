@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/cloud_config.dart';
 import 'cloud.dart';
 import 'db/database.dart';
+import 'db/sync_db.dart';
 import 'providers.dart';
 import 'worker_mode.dart';
 
@@ -12,6 +13,15 @@ import 'worker_mode.dart';
 final cloudProvider = Provider<Cloud?>(
   (_) => kCloudEnabled ? SupabaseCloud() : null,
 );
+
+String roleLabel(String role) => switch (role) {
+  'owner' => 'Principal',
+  'manager' => 'Encargado',
+  _ => 'Trabajador',
+};
+
+/// Entrar borraría lo que hay en este celular: hay que preguntar antes.
+class ReplaceShopNeeded implements Exception {}
 
 /// La cuenta de este celular. Se guarda en él para entrar sin internet.
 class Account {
@@ -30,11 +40,7 @@ class Account {
   /// Cerró sesión: el celular sigue siendo de esa tienda, pero hay que entrar.
   final bool signedOut;
 
-  String get roleName => switch (role) {
-    'owner' => 'Principal',
-    'manager' => 'Encargado',
-    _ => 'Ayudante',
-  };
+  String get roleName => roleLabel(role);
 
   Actor get actor => Actor(id: memberId, name: name, role: role);
 
@@ -89,8 +95,9 @@ class AccountController extends Notifier<Account?> {
   }
 
   /// Con internet, revisa si cambió el nombre o el tipo de cuenta, o si se la
-  /// quitaron. Sin internet se sigue con lo guardado.
-  Future<void> refresh() async {
+  /// quitaron. Sin internet se sigue con lo guardado; con [quiet] en false,
+  /// además avisa del error.
+  Future<void> refresh({bool quiet = true}) async {
     final current = state;
     if (current == null || current.signedOut) return;
     try {
@@ -107,6 +114,7 @@ class AccountController extends Notifier<Account?> {
       }
     } on CloudException {
       // Se intentará la próxima vez.
+      if (!quiet) rethrow;
     }
   }
 
@@ -116,6 +124,23 @@ class AccountController extends Notifier<Account?> {
     required String email,
     required String password,
   }) async {
+    await _signUp(email, password);
+    await _cloud.createStore(storeName, myName);
+    await _enter();
+  }
+
+  /// Entrar a la tienda de otra persona con el código que ella le dio.
+  Future<void> joinStore({
+    required String code,
+    required String email,
+    required String password,
+  }) async {
+    await _signUp(email, password);
+    await _cloud.joinStore(code);
+    await _enter();
+  }
+
+  Future<void> _signUp(String email, String password) async {
     if (!await _cloud.signUp(email, password)) {
       // Quizás un intento anterior se cortó a la mitad: seguir con esa cuenta.
       try {
@@ -127,8 +152,6 @@ class AccountController extends Notifier<Account?> {
         );
       }
     }
-    await _cloud.createStore(storeName, myName);
-    await _enter();
   }
 
   Future<void> signIn(String email, String password) async {
@@ -136,7 +159,13 @@ class AccountController extends Notifier<Account?> {
     await _enter();
   }
 
-  Future<void> _enter() async {
+  /// Aceptó reemplazar lo de este celular (tras [ReplaceShopNeeded]).
+  Future<void> replaceShop() => _enter(replace: true);
+
+  /// No aceptó: este celular sigue como estaba.
+  Future<void> cancelReplace() => _cloud.signOut();
+
+  Future<void> _enter({bool replace = false}) async {
     final remote = await _cloud.myAccount();
     if (remote == null) {
       await _cloud.signOut();
@@ -153,19 +182,33 @@ class AccountController extends Notifier<Account?> {
         'cuenta de esa tienda.',
       );
     }
+    // Celular nuevo en una tienda que ya existe: se llena con lo de ella. Si
+    // la tienda recién se creó, al revés: lo de aquí es lo de la tienda.
+    if (here == null && (remote.lastSeq > 0 || remote.role != 'owner')) {
+      if (!replace && await _db.hasOwnShop()) throw ReplaceShopNeeded();
+      await _db.transaction(() async {
+        await _db.customStatement('PRAGMA defer_foreign_keys = ON');
+        await _db.clearShop();
+        await _db.deleteSetting('sync_cursor');
+        await _db.deleteSetting('sync_pending');
+      });
+      ref.read(cartProvider.notifier).clear();
+      _db.notifyAll();
+    }
     await _join(remote);
   }
 
   Future<void> _join(CloudAccount r) async {
-    await _db.saveSetting(AppDatabase.storeNameKey, r.storeName);
-    await _save(
-      Account(
-        memberId: r.memberId,
-        name: r.name,
-        role: r.role,
-        storeId: r.storeId,
-      ),
+    if (await _db.getSetting(AppDatabase.storeNameKey) != r.storeName) {
+      await _db.saveSetting(AppDatabase.storeNameKey, r.storeName);
+    }
+    final next = Account(
+      memberId: r.memberId,
+      name: r.name,
+      role: r.role,
+      storeId: r.storeId,
     );
+    if (next.toJson() != state?.toJson()) await _save(next);
   }
 
   Future<void> signOut() async {

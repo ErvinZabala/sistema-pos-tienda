@@ -6,7 +6,12 @@ App Android para una tienda de barrio (Santa Cruz, Bolivia). Lo principal: que
 cualquier trabajador sepa **cuánto cuesta** un producto sacándole una foto o
 buscándolo por nombre, **sin internet**. También lleva inventario y ventas.
 
-## Funciones (plan)
+## Descargar
+
+En [la última versión](https://github.com/ErvinZabala/sistema-pos-tienda/releases/latest)
+baje el archivo `arm64` (casi todos los celulares). Si no se instala, el `armv7`.
+
+## Funciones
 
 - Cada tienda la personaliza: nombre propio, secciones, íconos y colores
 - Secciones y productos con fotos, presentaciones (unidad, maple…), precio por mayor y venta por kg
@@ -19,12 +24,14 @@ buscándolo por nombre, **sin internet**. También lleva inventario y ventas.
 - Modo trabajador con PIN
 - Registro de movimientos (quién cambió qué)
 - Enviar y recibir productos por archivo, sin internet
-- Al final: cuentas y sincronización con la nube
-- Actualizaciones de la app desde GitHub Releases
+- Cambiar varios precios a la vez y anotar lo que falta registrar
+- Copia de seguridad completa en un archivo
+- Cuentas y sincronización con la nube, opcional ([cómo encenderla](NUBE.md))
+- Aviso de versión nueva desde GitHub Releases
 
 ## Tecnología
 
-Flutter (Dart) · Drift (SQLite) · ML Kit · TensorFlow Lite · Supabase · GitHub Actions
+Flutter (Dart) · Drift (SQLite) · ML Kit · TensorFlow Lite · Supabase
 
 ## Desarrollo
 
@@ -36,6 +43,7 @@ flutter run                   # con un celular Android conectado
 
 ## Etapas
 
-Qué está hecho y qué falta: [hoja de ruta](HOJA_DE_RUTA.md).
+Qué está hecho y qué falta: [hoja de ruta](HOJA_DE_RUTA.md). Cómo probarla:
+[casos de prueba](CASOS_DE_PRUEBA.md).
 
 > La llave de firma del APK y las claves de Supabase **no** están en este repositorio.

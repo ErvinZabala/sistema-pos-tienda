@@ -24,18 +24,19 @@ nombre, sin preguntar y sin internet.
 |---|---|---|---|
 | 9 | Prueba con productos reales | 15 a 20 productos parecidos entre sí, y envío entre dos celulares | 🔔 |
 | 10 | Modo trabajador con PIN | En el celular del trabajador solo se consulta y se vende; cambiar precios pide el PIN | 🔔 |
-| 11 | Precios más rápido | Cambiar varios precios a la vez y anotar lo que un trabajador no encontró | ⏳ |
-| 12 | Copia de seguridad completa | Todo en un archivo, también stock y ventas, por si se pierde el celular | ⏳ |
-| 13 | Publicar la app | Instalador más liviano, descarga desde GitHub y aviso de versión nueva | ⏳ |
-| 14 | Cuentas y nube | Al final. Tres partes, abajo | ⏳ |
+| 11 | Precios más rápido | Cambiar varios precios a la vez y anotar lo que un trabajador no encontró | 🔔 |
+| 12 | Copia de seguridad completa | Todo en un archivo, también stock y ventas, por si se pierde el celular | 🔔 |
+| 13 | Publicar la app | Instalador más liviano, descarga desde GitHub y aviso de versión nueva | 🔔 |
+| 14 | Cuentas y nube | Programado y probado en la computadora; apagado hasta crear el proyecto gratis de Supabase | 🔔 |
+
+Todo está programado. Lo que falta es probarlo en los celulares: paso a paso en
+[CASOS_DE_PRUEBA.md](CASOS_DE_PRUEBA.md).
 
 ### Etapa 14: cuentas y nube
 
-1. Crear la tienda y entrar con la cuenta principal. *Programado en la rama
-   `nube`; falta conectarlo a un proyecto de Supabase y probarlo.*
-2. Crear las demás cuentas (principal, encargado o ayudante), las que cada
-   tienda decida, y que cada tipo vea solo lo suyo.
-3. Actualizar solos los celulares de la tienda cuando hay internet.
+Para encenderla: [NUBE.md](NUBE.md). Incluye crear la tienda, invitar cuentas con
+un código (principal, encargado o trabajador) y que los celulares se actualicen
+solos cuando hay internet.
 
 ## Ideas para después
 
